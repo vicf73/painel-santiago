@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('santiago_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch(e) {}
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDEC • Painel Analítico Comercial Santiago — Padrão Tableau Public</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="config_santiago.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <link rel="stylesheet" href="css/painel.css" />
+</head>
+<body class="auth-locked">
+  <!-- =========================================================================
+       ECRÃ DE LOGIN (SUPABASE AUTH + RBAC SANTIAGO)
+       ========================================================================= -->
+  <div id="santiago-auth-gate" class="auth-gate-overlay">
+    <div class="auth-card">
+      <div class="auth-brand-row">
+        <div class="auth-badge-shield">🔐</div>
+        <div>
+          <div class="auth-title">EDEC • Acesso Seguro Santiago</div>
+          <div class="auth-subtitle">Telemetria Comercial, Dívida, CF1 &amp; Story Executivo</div>
+        </div>
+      </div>
+      <form id="form-login-santiago" onsubmit="submeterLoginSantiago(event)">
+        <div class="auth-form-group">
+          <label for="login-email">Email Institucional / Utilizador</label>
+          <input type="email" id="login-email" class="auth-input" placeholder="exemplo@edec.cv" required autocomplete="username" />
+        </div>
+        <div class="auth-form-group">
+          <label for="login-password">Palavra-passe</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="login-password" class="auth-input" placeholder="••••••••••••" required autocomplete="current-password" style="padding-right:38px;" />
+            <button type="button" class="auth-toggle-pwd" onclick="alternarVisibilidadeSenha('login-password', this)" title="Mostrar/Ocultar senha">👁️</button>
+          </div>
+        </div>
+        <button type="submit" id="btn-login-submit" class="auth-btn-submit">
+          Entrar no Sistema ➔
+        </button>
+        <div id="login-error-msg" class="auth-error-box"></div>
+      </form>
+      <div class="auth-footer-note">
+        <span>🛡️ Protegido por Supabase Auth &amp; RLS</span>
+        <span>Santiago • Fogo • Maio • Brava</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DE ADMINISTRAÇÃO DE UTILIZADORES E NÍVEIS DE ACESSO (EXCLUSIVO ADMIN)
+       ========================================================================= -->
+  <div id="modal-gestao-utilizadores" class="rbac-modal-backdrop hidden">
+    <div class="rbac-modal-box">
+      <div class="rbac-modal-header">
+        <div>
+          <div style="font-size:15px; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <span>👥</span> Administração de Utilizadores e Níveis de Acesso (RBAC)
+            <span class="rbac-role-badge rbac-role-admin">EXCLUSIVO ADMINISTRADOR</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-secondary); font-family:var(--font-mono); margin-top:2px;">
+            Crie contas, defina níveis hierárquicos, restrinja por ilha e controle permissões de módulos e exportação.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="carregarListaUtilizadoresAdmin()">↻ Atualizar Lista</button>
+          <button class="btn" onclick="fecharModalGestaoUtilizadores()">✕ Fechar</button>
+        </div>
+      </div>
+
+      <div class="rbac-modal-body">
+        <!-- Formulário Criar / Editar Utilizador -->
+        <div class="rbac-form-card">
+          <div style="font-size:13px; font-weight:800; margin-bottom:10px; color:var(--accent-cyan); display:flex; justify-content:space-between; align-items:center;">
+            <span id="rbac-form-title">➕ Novo Utilizador</span>
+            <button type="button" class="btn btn-sm" onclick="limparFormularioUtilizador()" style="font-size:10.5px; padding:2px 7px;">Limpar</button>
+          </div>
+          <form id="form-rbac-user" onsubmit="salvarUtilizadorAdmin(event)">
+            <input type="hidden" id="rbac-user-id" value="" />
+            <div class="rbac-field">
+              <label>Nome Completo *</label>
+              <input type="text" id="rbac-nome" class="input-ctrl" placeholder="Ex: João Silva" required />
+            </div>
+            <div class="rbac-field">
+              <label>Email de Acesso (Login) *</label>
+              <input type="email" id="rbac-email" class="input-ctrl mono" placeholder="utilizador@edec.cv" required />
+            </div>
+            <div class="rbac-field">
+              <label>Cargo / Unidade</label>
+              <input type="text" id="rbac-cargo" class="input-ctrl" placeholder="Ex: Gestor Comercial Praia" />
+            </div>
+            <div class="rbac-field">
+              <label id="lbl-rbac-senha">Palavra-passe Inicial *</label>
+              <input type="text" id="rbac-senha" class="input-ctrl mono" placeholder="Mínimo 6 caracteres (ex: Edec@2026)" />
+            </div>
+            <div class="rbac-field">
+              <label>Nível de Acesso ao Sistema *</label>
+              <select id="rbac-nivel" class="select-ctrl" onchange="aoMudarNivelAcessoForm(this.value)">
+                <option value="admin">👑 Administrador Geral (Total + Utilizadores)</option>
+                <option value="direcao">🏛️ Direção Executiva (Story + Painel + Export)</option>
+                <option value="gestor" selected>📊 Gestor Operacional (Painel + Dívida + Export)</option>
+                <option value="operador">🛠️ Operador / Analista (Consulta Operacional)</option>
+                <option value="visualizador">👁️ Visualizador (Apenas Leitura Básica)</option>
+              </select>
+            </div>
+            <div class="rbac-field">
+              <label>Âmbito Geográfico (Restrição RLS)</label>
+              <select id="rbac-ilha" class="select-ctrl">
+                <option value="">🌍 Todas as 4 Ilhas (Região Sul Completa)</option>
+                <option value="Santiago">🏝️ Apenas Ilha de Santiago</option>
+                <option value="Fogo">🌋 Apenas Ilha do Fogo</option>
+                <option value="Maio">🏖️ Apenas Ilha do Maio</option>
+                <option value="Brava">🌺 Apenas Ilha da Brava</option>
+              </select>
+            </div>
+
+            <div class="rbac-checks-grid">
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-divida" checked />
+                <span>💰 Aceder à Aba 3 (Dívida &amp; Inadimplência)</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-cf1" checked />
+                <span>⚖️ Aceder a Mapa GIS 3D &amp; Fraude CF1</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-story" checked />
+                <span>📑 Aceder à Tabela Story Executivo</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-export" checked />
+                <span>⬇ Permitir Exportação de Ficheiros CSV</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-ativo" checked />
+                <span>🟢 Conta Ativa (Permitir Login)</span>
+              </label>
+            </div>
+
+            <button type="submit" id="btn-rbac-save" class="btn" style="width:100%; justify-content:center; background:var(--accent-cyan); color:#fff; border-color:var(--accent-cyan); font-weight:700; padding:9px;">
+              💾 Guardar Utilizador &amp; Permissões
+            </button>
+            <div id="rbac-form-msg" style="margin-top:8px; font-size:11.5px; font-family:var(--font-mono);"></div>
+          </form>
+        </div>
+
+        <!-- Tabela de Utilizadores Registados -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:13px; font-weight:700;">Contas Registadas no Sistema (<span id="rbac-count-users">0</span>)</div>
+            <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">Sincronizado em tempo real com Supabase Auth</span>
+          </div>
+          <div class="table-scroll" style="max-height:540px; border:1px solid var(--border-dim); border-radius:8px;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <thead>
+                <tr style="background:var(--bg-panel-elevated); text-align:left; border-bottom:1px solid var(--border-dim);">
+                  <th style="padding:9px 10px;">Utilizador / Email</th>
+                  <th style="padding:9px 10px;">Nível de Acesso</th>
+                  <th style="padding:9px 10px;">Âmbito</th>
+                  <th style="padding:9px 10px;">Módulos &amp; Permissões</th>
+                  <th style="padding:9px 10px;">Estado / Último Login</th>
+                  <th style="padding:9px 10px; text-align:right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-rbac-users">
+                <tr><td colspan="6" style="padding:20px; text-align:center; color:var(--text-muted);">A carregar utilizadores...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL ALTERAR A MINHA PALAVRA-PASSE
+       ========================================================================= -->
+  <div id="modal-minha-senha" class="rbac-modal-backdrop hidden">
+    <div class="rbac-modal-box" style="max-width:420px;">
+      <div class="rbac-modal-header">
+        <div style="font-size:14px; font-weight:800;">🔑 Alterar a Minha Palavra-passe</div>
+        <button class="btn btn-sm" onclick="fecharModalMinhaSenha()">✕</button>
+      </div>
+      <div style="padding:18px 20px;">
+        <form onsubmit="salvarMinhaNovaSenha(event)">
+          <div class="rbac-field">
+            <label>Nova Palavra-passe *</label>
+            <input type="password" id="minha-nova-senha" class="input-ctrl mono" placeholder="Mínimo 6 caracteres" required minlength="6" />
+          </div>
+          <div class="rbac-field">
+            <label>Confirmar Nova Palavra-passe *</label>
+            <input type="password" id="minha-conf-senha" class="input-ctrl mono" placeholder="Repita a nova palavra-passe" required minlength="6" />
+          </div>
+          <button type="submit" id="btn-save-minha-senha" class="btn" style="width:100%; justify-content:center; background:var(--accent-cyan); color:#fff; font-weight:700; padding:9px; margin-top:6px;">
+            Atualizar Palavra-passe
+          </button>
+          <div id="msg-minha-senha" style="margin-top:8px; font-size:12px; font-family:var(--font-mono);"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TOP SCADA TELEMETRY HEADER -->
+  <header class="scada-topbar">
+    <div class="brand-cluster">
+      <div class="brand-emblem" title="Tableau Public Analytics Standard">
+        <div class="tableau-cross-logo">
+          <div></div><div class="t-mark t-t"></div><div></div>
+          <div class="t-mark t-l"></div><div class="t-mark t-c"></div><div class="t-mark t-r"></div>
+          <div></div><div class="t-mark t-b"></div><div></div>
+        </div>
+      </div>
+      <div class="brand-titles">
+        <h1>
+          EDEC • TELEMETRIA COMERCIAL, FRAUDE CF1 &amp; COBRANÇA
+          <span class="brand-tag">SANTIAGO • FOGO • MAIO • BRAVA</span>
+        </h1>
+        <p>Base Consolidada Multiusuário • Contratos, Dívida, Autos CF1/Jurídico, Cobrança 2026 (COB_J), Faturação T3 &amp; PTs</p>
+      </div>
+    </div>
+
+    <div class="telemetry-status">
+      <!-- SELETOR DE TEMA TABLEAU PUBLIC / DARK -->
+      <div class="theme-switch-wrap" title="Alternar entre Padrão Tableau Public e Modo Dark">
+        <button id="theme-btn-light" class="theme-toggle-btn active" onclick="setTema('light')">
+          <span>📊</span> <span>Tableau</span>
+        </button>
+        <button id="theme-btn-dark" class="theme-toggle-btn" onclick="setTema('dark')">
+          <span>🌙</span> <span>Dark</span>
+        </button>
+      </div>
+      <div class="status-pill">
+        <span class="pulse-dot" id="conn-dot"></span>
+        <span id="conn-text">CONECTANDO SUPABASE...</span>
+      </div>
+      <div class="status-pill" id="latency-pill">LATÊNCIA: -- ms</div>
+      <div class="status-pill" id="etl-audit-pill" style="border-color:rgba(16,185,129,0.4); color:var(--text-secondary);" title="Auditoria de Carga e Reconciliação ETL">
+        🕒 <span id="etl-audit-text">Carga: --</span>
+      </div>
+      <button class="btn" onclick="resetarTodosFiltros()" title="Limpar todos os filtros ativos">
+
+        ↺ Limpar Filtros
+
+      </button>
+
+      <a href="apresentacao_edec_administracao.html" target="_blank" class="btn" id="btn-story-executivo" style="text-decoration:none; border-color:var(--accent-cyan); color:var(--accent-cyan); font-weight:600;" title="Abrir Tabela Story Executivo">
+        📑 TABELA STORY EXECUTIVO
+      </a>
+      <a href="dtcp.html" target="_blank" class="btn" id="btn-portal-dtcp" style="text-decoration:none; border-color:#10B981; color:#10B981; font-weight:600;" title="Abrir Portal Independente da Pasta DTCP (Folhas, Autos e Métricas)">
+        📁 PORTAL DTCP
+      </a>
+      <button class="btn btn-amber" onclick="exportarCSVFiltrado()" id="btn-export" title="Exporta 100% dos registos do filtro ativo em lotes automáticos">
+        ⬇ Exportar CSV Completo (Filtro Atual)
+      </button>
+      <!-- CONTROLOS DE UTILIZADOR & ADMINISTRAÇÃO RBAC -->
+      <div class="status-pill" id="auth-user-pill" style="display:none; border-color:var(--accent-cyan); gap:6px;" title="Utilizador Autenticado">
+        <span id="auth-user-label" style="font-weight:700; color:var(--text-primary);">--</span>
+      </div>
+      <button class="btn" id="btn-gestao-users" onclick="abrirModalGestaoUtilizadores()" style="display:none; border-color:#F87171; color:#F87171; font-weight:700;" title="Criar, editar utilizadores e gerir níveis de acesso">
+        👥 Utilizadores &amp; Acessos
+      </button>
+      <button class="btn" id="btn-minha-senha" onclick="abrirModalMinhaSenha()" style="display:none;" title="Alterar a minha palavra-passe">
+        🔑 Senha
+      </button>
+      <button class="btn" id="btn-logout-santiago" onclick="terminarSessaoSantiago()" style="display:none;" title="Terminar sessão com segurança">
+        🚪 Sair
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- BARRA DE NAVEGAÇÃO POR MÓDULOS -->
+    <nav class="module-nav" aria-label="Módulos do Sistema">
+      <div class="module-tabs">
+        <button class="mod-tab-btn" id="tab-btn-mod0" onclick="selecionarModulo('mod0')">
+          📈 0. Visão Executiva (Gold)
+        </button>
+        <button class="mod-tab-btn active" id="tab-btn-mod1" onclick="selecionarModulo('mod1')">
+          📊 1. Triagem &amp; Contratos
+        </button>
+
+        <button class="mod-tab-btn" id="tab-btn-mod3" onclick="selecionarModulo('mod3')">
+
+          💰 3. Dívida &amp; Inadimplência
+
+        </button>
+        <button class="mod-tab-btn" id="tab-btn-mod2" onclick="selecionarModulo('mod2')">
+          🌐 2. Mapa GIS &amp; Balanço PT
+          <span class="mod-pill-soon" style="background:rgba(16,185,129,0.14); color:#34D399; border-color:rgba(16,185,129,0.4); font-weight:700;">Balanço Real</span>
+        </button>
+        <button class="mod-tab-btn" id="tab-btn-mod4" onclick="selecionarModulo('mod4')">
+          💳 4. Pré-Pagamento
+          <span class="mod-pill-soon" style="background:rgba(59,130,246,0.14); color:#60A5FA; border-color:rgba(59,130,246,0.4); font-weight:700;">Tokens &amp; Risco</span>
+        </button>
+        <button class="mod-tab-btn" id="tab-btn-mod5" onclick="selecionarModulo('mod5')">
+          🛠️ 5. Ordens de Serviço &amp; Tesouraria
+          <span class="mod-pill-soon" style="background:rgba(167,139,250,0.16); color:#A78BFA; border-color:rgba(167,139,250,0.45); font-weight:700;">66,3k OS &amp; Caixa</span>
+        </button>
+      </div>
+      <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding-right:6px;">
+        ARQUITETURA MODULAR EDEC • MÓDULO 1 ATIVO
+      </div>
+    </nav>
+
+    <!-- MÓDULO 0: VISÃO EXECUTIVA & MARTS GOLD (LAKEHOUSE) -->
+    <div id="modulo-mod0" class="module-pane hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+        <div>
+          <h2 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            📈 Centro Executivo Gold — Faturação, Cobrança Real, Aging, RX0 &amp; AdS
+            <span class="brand-tag" style="background:rgba(16,185,129,0.14); color:#34D399; border-color:rgba(16,185,129,0.4);">LAKEHOUSE GOLD</span>
+            <span id="gold-uc-context-badge" class="brand-tag" style="background:rgba(96,165,250,0.14); color:#60A5FA; border-color:rgba(96,165,250,0.4);">REGIÃO SUL (10 UNIDADES)</span>
+          </h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+            Indicadores calculados ao grão da fatura, conceito (RX0) e recibo em DuckDB — filtráveis em tempo real por Unidade Comercial
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:6px; background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:6px; padding:4px 10px;">
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); font-weight:700;">🏢 Unidade Comercial:</span>
+            <select id="gold-filtro-uc" onchange="aplicarFiltroUnidadeGold(this.value)" style="background:transparent; color:var(--text-primary); border:none; font-family:var(--font-mono); font-size:11.5px; font-weight:700; outline:none; cursor:pointer; padding:2px 4px;">
+              <option value="TODAS">Todas as Unidades (Região Sul)</option>
+            </select>
+            <button id="gold-btn-limpar-uc" class="btn" style="display:none; padding:2px 8px; font-size:10.5px;" onclick="selecionarUnidadeGold('TODAS')" title="Voltar a Todas as Unidades">✕ Limpar</button>
+          </div>
+          <span id="gold-sync-status" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">--</span>
+          <button class="btn" onclick="carregarMartsGold(true)">↻ Atualizar Gold</button>
+        </div>
+      </div>
+
+      <!-- KPIs Executivos Gold (8 cards) -->
+      <div class="kpi-strip" style="grid-template-columns: repeat(8, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-label"><span id="g-lbl-fat17">FATURAÇÃO EDEC (17)</span><span id="g-lbl-fat17-scope">2026</span></div>
+          <div class="kpi-value" id="g-kpi-fat17">--</div>
+          <div class="kpi-sub" id="g-kpi-fat17-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>COBRANÇA REAL 2026</span><span id="g-lbl-cob-scope">4 EMPRESAS</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="g-kpi-cob-tot">--</div>
+          <div class="kpi-sub" id="g-kpi-cob-tot-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>TAXA COBRANÇA REAL</span><span>E017</span></div>
+          <div class="kpi-value" style="color:#34D399;" id="g-kpi-taxa-cob">--%</div>
+          <div class="kpi-sub" id="g-kpi-taxa-cob-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>DSO MÉDIO (E017)</span><span>RECEBIMENTO</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="g-kpi-dso">-- dias</div>
+          <div class="kpi-sub" id="g-kpi-dso-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>DÍVIDA EXIGÍVEL (&le;5a)</span><span id="g-lbl-div-scope">REGIÃO SUL</span></div>
+          <div class="kpi-value" id="g-kpi-div-exig">--</div>
+          <div class="kpi-sub" id="g-kpi-div-exig-sub">--</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="document.getElementById('g-quadro-rx0')?.scrollIntoView({behavior:'smooth'})" title="Ver Quadro Detalhado RX0 — Taxa de Religação">
+          <div class="kpi-label"><span>TAXA RELIGAÇÃO (RX0)</span><span>FAT. / COB.</span></div>
+          <div class="kpi-value" style="color:#A78BFA;" id="g-kpi-rx0">--</div>
+          <div class="kpi-sub" id="g-kpi-rx0-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>CLIENTE ESPECIAL AdS (21)</span><span>ÁGUA AG</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="g-kpi-ads">--</div>
+          <div class="kpi-sub" id="g-kpi-ads-sub">--</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="selecionarModulo('mod4')" title="Abrir Aba 4. Pré-Pagamento">
+          <div class="kpi-label"><span>PRÉ-PAGAMENTO</span><span>TOKENS 2026</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="g-kpi-prepago">--</div>
+          <div class="kpi-sub" id="g-kpi-prepago-sub">--</div>
+        </div>
+      </div>
+
+      <!-- Faturação vs Cobrança Mensal + Aging Real -->
+      <div style="display:grid; grid-template-columns: 1.15fr 1fr; gap:14px;">
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="panel-title">
+              <span>📊</span> Série Mensal 2026 — Faturação vs Cobrança (17 · EDEC Sul)
+            </div>
+            <div style="display:flex; gap:8px; font-family:var(--font-mono); font-size:10px;">
+              <span style="color:#34D399;">● ≥90% Meta</span>
+              <span style="color:#FBBF24;">● 75–89% Atenção</span>
+              <span style="color:#F87171;">● &lt;75% Crítico</span>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height:380px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="white-space:nowrap;">Mês</th>
+                  <th style="text-align:right; white-space:nowrap;">Energia (GWh)</th>
+                  <th style="text-align:right; white-space:nowrap;">Faturado (ECV)</th>
+                  <th style="text-align:right; white-space:nowrap;" title="Preço Médio Realizado (ECV/kWh)">PM</th>
+                  <th style="text-align:right; white-space:nowrap; color:#60A5FA;">Cobrado (ECV)</th>
+                  <th style="text-align:right; white-space:nowrap;" title="Diferença Faturado − Cobrado">Gap Caixa</th>
+                  <th style="text-align:right; white-space:nowrap;">Taxa Cob.</th>
+                  <th style="text-align:right; white-space:nowrap;" title="Baixa Tensão (EB) / Média Tensão (EM) / Iluminação &amp; Especiais (EE)">EB / EM / EE</th>
+                </tr>
+              </thead>
+              <tbody id="g-tbody-fat-cob"></tbody>
+              <tfoot id="g-tfoot-fat-cob"></tfoot>
+            </table>
+          </div>
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">
+            <strong>PM</strong> = Preço Médio (ECV/kWh). Valores em <strong>B</strong> (Mil Milhões) e <strong>M</strong> (Milhões) de ECV.
+          </div>
+        </div>
+
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="panel-title">
+              <span>⏳</span> Aging Real da Dívida (por Emissão da Fatura)
+            </div>
+            <div style="display:flex; gap:6px; font-family:var(--font-mono); font-size:10px;">
+              <span style="color:#34D399;">● &lt;1a Corrente</span>
+              <span style="color:#FBBF24;">● 1–5a Crítico</span>
+              <span style="color:#F87171;">● &gt;5a Prescrito</span>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height:380px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Escalão</th>
+                  <th style="text-align:right;">Faturas</th>
+                  <th style="text-align:right;">Total Carteira (%)</th>
+                  <th style="text-align:right; color:#60A5FA;">17 · EDEC Sul</th>
+                  <th style="text-align:right; color:#FBBF24;">21 · Electra SA</th>
+                  <th style="text-align:right; color:#A78BFA;">07 · Electra Sul</th>
+                  <th style="text-align:right; color:#F472B6;">70 · SARL</th>
+                </tr>
+              </thead>
+              <tbody id="g-tbody-aging"></tbody>
+              <tfoot id="g-tfoot-aging"></tfoot>
+            </table>
+          </div>
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">
+            Unidades: <strong>B</strong> = Mil Milhões · <strong>M</strong> = Milhões · <strong>k</strong> = Milhares de ECV. Valores negativos em itálico correspondem a notas de crédito/retificações não compensadas.
+          </div>
+        </div>
+      </div>
+
+      <!-- NOVO QUADRO: FATURAÇÃO & COBRANÇA DO CONCEITO RX0 (TAXA DE RELIGAÇÃO) -->
+      <div id="g-quadro-rx0" class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>🔌</span> Conceito <code>RX0</code> (<code>RXO</code>) — Taxa de Religação: Faturação, Cobrança em Caixa &amp; Liquidação (2026)
+          </div>
+          <div id="g-rx0-scope-badge" style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);">--</div>
+        </div>
+        <div id="g-rx0-kpis-box" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;"></div>
+        <div style="display:grid; grid-template-columns: 1.15fr 1fr; gap:14px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; font-family:var(--font-mono);">EVOLUÇÃO MENSAL 2026 — FATURAÇÃO vs COBRANÇA / LIQUIDAÇÃO RX0</div>
+            <div class="table-scroll" style="max-height:310px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="white-space:nowrap;">Mês</th>
+                    <th style="text-align:right; white-space:nowrap;">Taxas</th>
+                    <th style="text-align:right; white-space:nowrap;">CILs</th>
+                    <th style="text-align:right; white-space:nowrap;">Faturado RX0</th>
+                    <th style="text-align:right; white-space:nowrap; color:#60A5FA;" title="Faturas RX0 com recibo em fct_cobranca">Cobrado Caixa</th>
+                    <th style="text-align:right; white-space:nowrap; color:#34D399;" title="Faturas RX0 sem dívida aberta em fct_divida_snapshot">Liquidado Efet.</th>
+                    <th style="text-align:right; white-space:nowrap; color:#F87171;">Em Dívida</th>
+                    <th style="text-align:right; white-space:nowrap;">% Cob. / Liq.</th>
+                  </tr>
+                </thead>
+                <tbody id="g-tbody-rx0-mensal"></tbody>
+                <tfoot id="g-tfoot-rx0-mensal"></tfoot>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <div style="font-size:11px; font-weight:700; color:var(--text-secondary); font-family:var(--font-mono);">RANKING POR UNIDADE COMERCIAL — TAXA RX0 (CLICAR P/ FILTRAR)</div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted);">📅 Mês:</span>
+                <select id="g-rx0-filtro-mes" class="select-ctrl" onchange="aplicarFiltroMesRx0(this.value)" style="font-size:11px; padding:2px 8px; height:24px;">
+                  <option value="TODOS">Todos os Meses (2026)</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height:310px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Unidade Comercial</th>
+                    <th style="text-align:right;">Taxas</th>
+                    <th style="text-align:right;">CILs</th>
+                    <th style="text-align:right;">Faturado RX0</th>
+                    <th style="text-align:right; color:#60A5FA;">Cob. Caixa</th>
+                    <th style="text-align:right; color:#34D399;">Liquidado</th>
+                    <th style="text-align:right; color:#F87171;">Em Dívida</th>
+                    <th style="text-align:right;">% Liq.</th>
+                  </tr>
+                </thead>
+                <tbody id="g-tbody-rx0-uc"></tbody>
+                <tfoot id="g-tfoot-rx0-uc"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:10.5px; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">
+          <strong>Cobrado Caixa</strong> = faturas com conceito <code>RX0/RXO</code> e recibo direto em <code>fct_cobranca</code> (<code>cil + dt_fatura</code>). <strong>Liquidado Efetivo</strong> = faturas <code>RX0/RXO</code> já regularizadas (ausentes do snapshot de dívida aberta <code>fct_divida_snapshot</code>).
+        </div>
+      </div>
+
+      <!-- NOVO QUADRO: DESEMPENHO COMPARATIVO POR UNIDADE COMERCIAL (10 UNIDADES REGIÃO SUL) -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>🏢</span> Matriz Comparativa por Unidade Comercial (10 Unidades · Clicar numa Unidade para Filtrar a Visão Executiva)
+          </div>
+          <span style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted);">Pós-Pago (E017 + 4 Empresas) · Taxa Religação RX0 · Pré-Pagamento · Risco Fraude</span>
+        </div>
+        <div class="table-scroll" style="max-height:320px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Unidade Comercial</th>
+                <th style="text-align:right;">Energia E017 (GWh)</th>
+                <th style="text-align:right;">Faturado E017</th>
+                <th style="text-align:right; color:#60A5FA;">Cobrado E017</th>
+                <th style="text-align:right;">Taxa Cob. E017</th>
+                <th style="text-align:right;">Dívida Exigível (&le;5a)</th>
+                <th style="text-align:right; color:#A78BFA;">Religação RX0 (Fat. / Liq.)</th>
+                <th style="text-align:right; color:#34D399;">Pré-Pago (Med. / Vendas)</th>
+                <th style="text-align:right; color:#F87171;">Alvos Top 100</th>
+              </tr>
+            </thead>
+            <tbody id="g-tbody-comparativo-uc"></tbody>
+            <tfoot id="g-tfoot-comparativo-uc"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Conta Corrente AdS + Operacional & Qualidade de Dados -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div class="panel-title">
+              <span>💧</span> Cliente Especial AdS (21 · Electra SA • Água AG)
+            </div>
+            <div id="g-ads-resumo-badge" style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);">--</div>
+          </div>
+          <div id="g-ads-aging-pills" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div class="table-scroll" style="max-height:280px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="white-space:nowrap;">Mês</th>
+                  <th style="text-align:right; white-space:nowrap;">Fat.</th>
+                  <th style="text-align:right; white-space:nowrap;">Volume (m³)</th>
+                  <th style="text-align:right; white-space:nowrap;">Faturado (ECV)</th>
+                  <th style="text-align:right; white-space:nowrap;" title="Preço Médio (ECV/m³)">PM (ECV/m³)</th>
+                </tr>
+              </thead>
+              <tbody id="g-tbody-ads"></tbody>
+              <tfoot id="g-tfoot-ads"></tfoot>
+            </table>
+          </div>
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">
+            CILs <code>60220187</code> &amp; <code>60220188</code> (Águas de Santiago S.A.). Valores em <strong>M</strong> (Milhões) e <strong>k</strong> (Milhares).
+          </div>
+        </div>
+
+        <div class="table-container" style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="panel-title">
+                <span>🛠️</span> Operacional — Inspeções CEA &amp; Ordens de Serviço
+              </div>
+              <button class="btn" style="padding:3px 9px; font-size:10.5px;" onclick="selecionarModulo('mod5')">Abrir Aba 5. Ordens de Serviço ➔</button>
+            </div>
+            <div id="g-cea-os-box"></div>
+          </div>
+          <div style="border-top:1px solid var(--border-dim); padding-top:10px;">
+            <div class="panel-title" style="margin-bottom:8px;">
+              <span>🛡️</span> Qualidade de Dados &amp; Reconciliação (Bronze → Silver)
+            </div>
+            <div id="g-dq-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCORE DE RISCO V2 CALIBRADO EM INSPEÇÕES CEA (FASE 3) -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>🎯</span> Priorização de Brigadas — Score de Risco v2 (Calibrado em 83k Inspeções CEA)
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div id="g-scorev2-badges" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            <button class="btn" onclick="exportarBrigadasScoreV2CSV()" title="Exportar Top 100 alvos em CSV para as equipas de campo">⬇ Exportar Top 100 Brigadas (CSV)</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 0.9fr 1.6fr; gap:14px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; font-family:var(--font-mono);">CALIBRAÇÃO OUT-OF-TIME POR DECIL</div>
+            <div class="table-scroll" style="max-height:280px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Decil</th>
+                    <th style="text-align:right;">Insp.</th>
+                    <th style="text-align:right;">Fraudes</th>
+                    <th style="text-align:right;">Taxa</th>
+                    <th style="text-align:right;">Lift</th>
+                  </tr>
+                </thead>
+                <tbody id="g-tbody-decis"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; font-family:var(--font-mono);">TOP 100 ALVOS PRIORITÁRIOS PARA BRIGADA DE CAMPO (CLICAR PARA DOSSIÊ)</div>
+            <div class="table-scroll" style="max-height:280px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>CIL</th>
+                    <th>Cliente</th>
+                    <th>PT</th>
+                    <th style="text-align:right;">Prob.</th>
+                    <th style="text-align:right;">Dívida Exig.</th>
+                    <th>Fatores Explicáveis</th>
+                  </tr>
+                </thead>
+                <tbody id="g-tbody-top100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESUMO EXECUTIVO PRÉ-PAGAMENTO (MÓDULO 4) -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>💳</span> Resumo Executivo Pré-Pagamento — Vendas de Tokens, Cobertura Espacial &amp; Risco de Bypass
+          </div>
+          <button class="btn" onclick="selecionarModulo('mod4')">Abrir Aba 4. Pré-Pagamento ➔</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1.35fr; gap:14px;">
+          <div id="g-prepago-resumo-box"></div>
+          <div class="table-scroll" style="max-height:220px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>PT (Top Risco Pré-Pago)</th>
+                  <th>Localidade</th>
+                  <th style="text-align:right;">Medidores</th>
+                  <th style="text-align:right;">Críticos</th>
+                  <th style="text-align:right;">&gt;60d s/ Compra</th>
+                  <th style="text-align:right;">Vendas (M ECV)</th>
+                </tr>
+              </thead>
+              <tbody id="g-tbody-prepago-pts"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- FIM MÓDULO 0 -->
+
+    <!-- MÓDULO 1: CENTRO DE COMANDO, TRIAGEM E CONTRATOS (ATIVO) -->
+    <div id="modulo-mod1" class="module-pane">
+
+    <!-- 1. KPI COMMAND STRIP (8 CARDS) -->
+    <section class="kpi-strip">
+      <div class="kpi-card cyan">
+        <div class="kpi-label"><span id="lbl-kpi-contratos-titulo">CONTRATOS SUL</span><span id="lbl-kpi-contratos-subtipo">REGIÃO SUL</span></div>
+        <div class="kpi-value" id="kpi-contratos">--</div>
+        <div class="kpi-sub" id="kpi-contratos-sub">Carregando base...</div>
+      </div>
+
+      <div class="kpi-card red">
+        <div class="kpi-label"><span>RISCO CRÍTICO / ALTO</span><span>MOTOR IA/REGRAS</span></div>
+        <div class="kpi-value" id="kpi-risco">--</div>
+        <div class="kpi-sub" id="kpi-risco-sub">Score Médio: -- / 100</div>
+      </div>
+
+      <div class="kpi-card amber">
+        <div class="kpi-label"><span id="lbl-kpi-divida-mod1">DÍVIDA TOTAL ACUMULADA</span><span>ECV</span></div>
+        <div class="kpi-value" id="kpi-divida">--</div>
+        <div class="kpi-sub" id="kpi-divida-sub">-- clientes com dívida</div>
+      </div>
+
+      <div class="kpi-card purple">
+        <div class="kpi-label"><span>AUTOS DE FRAUDE (CF1)</span><span>JURÍDICO / MP</span></div>
+        <div class="kpi-value" id="kpi-cf1">--</div>
+        <div class="kpi-sub" id="kpi-cf1-sub">Dívida CF1: -- ECV</div>
+      </div>
+
+      <div class="kpi-card emerald">
+        <div class="kpi-label"><span>COBRANÇA 2026 (COB_J)</span><span>RECEBIDO</span></div>
+        <div class="kpi-value" id="kpi-cobranca">--</div>
+        <div class="kpi-sub" id="kpi-cobranca-sub">-- pagadores • -- s/ pag.</div>
+      </div>
+
+      <div class="kpi-card red">
+        <div class="kpi-label"><span>ANOMALIAS DE LEITURA</span><span>ÚLT. EXTRAÇÃO</span></div>
+        <div class="kpi-value" id="kpi-anomalias">--</div>
+        <div class="kpi-sub" id="kpi-anomalias-sub">--% do universo filtrado</div>
+      </div>
+
+      <div class="kpi-card amber">
+        <div class="kpi-label"><span>ALERTA DESVIO FATURAÇÃO</span><span>DESV_FAT</span></div>
+        <div class="kpi-value" id="kpi-desvio">--</div>
+        <div class="kpi-sub" id="kpi-medfat-sub">Média Med_Fat: -- kWh/mês</div>
+      </div>
+
+      <div class="kpi-card cyan">
+        <div class="kpi-label"><span>GEORREFERENCIAÇÃO PT</span><span>LAT/LONG</span></div>
+        <div class="kpi-value" id="kpi-geo">--</div>
+        <div class="kpi-sub" id="kpi-geo-sub">--% mapeado em PTs</div>
+      </div>
+    </section>
+
+        <!-- PAINEL DIAGNÓSTICO DOS 4 GRANDES PADRÕES DE PERDAS & ESTIMADOR DE ENERGIA -->
+    <section class="pnt-diag-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+            <span>🔍</span> DIAGNÓSTICO DE ENGENHARIA DE PERDAS NÃO TÉCNICAS (PNT) &amp; ESTIMADOR DE ENERGIA
+            <span class="brand-tag" style="background:rgba(239,68,68,0.15); color:#F87171; border-color:rgba(239,68,68,0.35);">AUDITORIA AVANÇADA</span>
+          </div>
+          <p style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+            Identificação preditiva de padrões de desvio, submedição física, cegueira de rota e reincidência para despacho de brigadas
+          </p>
+        </div>
+        
+        <!-- Faixa de Estimador MWh & Financeiro -->
+        <div style="display:flex; gap:14px; align-items:center; background:rgba(15,23,42,0.7); border:1px solid var(--border-bright); border-radius:6px; padding:6px 14px;">
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Energia Desviada Estimada</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#FBBF24;" id="diag-mwh-estimado">~2.808 MWh/mês</div>
+          </div>
+          <div style="width:1px; height:26px; background:var(--border-dim);"></div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Impacto Financeiro Mensal</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#F87171;" id="diag-ecv-estimado">~73.0M ECV/mês</div>
+          </div>
+          <div style="width:1px; height:26px; background:var(--border-dim);"></div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Projeção Anual (12M)</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#EF4444;" id="diag-ano-estimado">~876.0M ECV/ano</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid dos 4 Padrões de Perdas (Cards Interativos com 1 Clique) -->
+      <div class="pnt-cards-grid">
+        <!-- Padrão 1: Bypass / Ligação Clandestina -->
+        <div class="pnt-pattern-card pattern-bypass" id="card-pnt-bypass" onclick="ativarPadraoPerda('bypass')">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="pnt-tag" style="color:#F87171; background:rgba(239,68,68,0.12);">🚨 PADRÃO 1: BYPASS / CLANDESTINO</span>
+            <span class="badge badge-danger" id="badge-count-bypass">19.363 CILs</span>
+          </div>
+          <div class="pnt-title">Consumo Zerado c/ Contrato Ativo</div>
+          <div class="pnt-desc">
+            Clientes em vigor com histórico habitual (Med_Fat &gt; 0) que faturaram 0 kWh no último trimestre (Desv_Fat). Suspeita crítica de derivação clandestina antes do medidor.
+          </div>
+          <div class="pnt-footer">
+            <span style="color:#F87171;">Perda Est.: ~2,8 GWh/mês</span>
+            <span class="pnt-btn-action">Filtrar para Vistoria ➔</span>
+          </div>
+        </div>
+
+        <!-- Padrão 2: Submedição por Medidor Obsoleto -->
+        <div class="pnt-pattern-card pattern-meter" id="card-pnt-meter" onclick="ativarPadraoPerda('obsoleto')">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="pnt-tag" style="color:#FBBF24; background:rgba(245,158,11,0.12);">📟 PADRÃO 2: SUBMEDIÇÃO FÍSICA</span>
+            <span class="badge badge-warn" id="badge-count-meter">12.672 CILs</span>
+          </div>
+          <div class="pnt-title">Parque Medição Antigo (&gt; 20 anos)</div>
+          <div class="pnt-desc">
+            Medidores com mais de 2 décadas de serviço. Fadiga de discos e mancais mecânicos geram submedição contínua de 15% a 30% da energia real consumida.
+          </div>
+          <div class="pnt-footer">
+            <span style="color:#FBBF24;">Alvo: Troca Programada</span>
+            <span class="pnt-btn-action">Filtrar Troca Medidores ➔</span>
+          </div>
+        </div>
+
+        <!-- Padrão 3: Cegueira de Rota / Estimativa Prolongada -->
+        <div class="pnt-pattern-card pattern-blind" id="card-pnt-blind" onclick="ativarPadraoPerda('cegueira')">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="pnt-tag" style="color:#818CF8; background:rgba(99,102,241,0.12);">👁️ PADRÃO 3: CEGUEIRA DE ROTA</span>
+            <span class="badge" style="background:#1E1B4B; color:#C7D2FE;" id="badge-count-blind">14.668 CILs</span>
+          </div>
+          <div class="pnt-title">Sem Leitura Real (&gt; 5 meses)</div>
+          <div class="pnt-desc">
+            Locais sem visita ou leitura real há mais de 150 dias, faturados apenas por média estimada. Risco elevado de contadores parados, fraudes ocultas e litígios.
+          </div>
+          <div class="pnt-footer">
+            <span style="color:#818CF8;">Alvo: Auditoria de Leitura</span>
+            <span class="pnt-btn-action">Filtrar Rotas Cegas ➔</span>
+          </div>
+        </div>
+
+        <!-- Padrão 4: Fraude CF1 Reincidente -->
+        <div class="pnt-pattern-card pattern-cf1" id="card-pnt-cf1" onclick="ativarPadraoPerda('cf1_reincidente')">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="pnt-tag" style="color:#C084FC; background:rgba(168,85,247,0.12);">⚖️ PADRÃO 4: REINCIDÊNCIA CF1</span>
+            <span class="badge badge-purple" id="badge-count-cf1">916 CILs</span>
+          </div>
+          <div class="pnt-title">Reincidentes c/ Autos de Fraude</div>
+          <div class="pnt-desc">
+            Clientes com 2 ou mais autos de fiscalização registados ou processos enviados ao Ministério Público. Alvos de blindagem de medição e ação judicial executiva.
+          </div>
+          <div class="pnt-footer">
+            <span style="color:#C084FC;">Dív. Fraude: ~108M ECV</span>
+            <span class="pnt-btn-action">Filtrar Reincidentes ➔</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MULTI-FILTER COMMAND BAR -->
+    <section class="command-bar">
+      <div class="filter-row-top">
+        <div class="field-group">
+          <label>Pesquisa Inteligente (CIL Exato, Nome, PT, Localidade, Contador ou NIB)</label>
+          <div style="display:flex; gap:6px;">
+            <select id="f-tipo-busca" class="select-ctrl" style="max-width:148px; font-weight:600; color:var(--accent-cyan);" onchange="aplicarFiltros(1)" title="Escolha o campo onde pesquisar">
+              <option value="auto">🎯 Auto (Nº = CIL)</option>
+              <option value="cil">🔢 Apenas CIL</option>
+              <option value="contador">📟 Nº Contador</option>
+              <option value="nib">🏠 Apenas NIB</option>
+              <option value="id_cliente">🆔 ID Cliente</option>
+              <option value="nome">👤 Nome / Local.</option>
+              <option value="tudo">🌐 Tudo (CIL/NIB/Cont)</option>
+            </select>
+            <input type="text" id="f-busca" class="input-ctrl mono" placeholder="Ex: 60042095 (ou 42095), EugenioLima2, FARMACIA..." onkeydown="if(event.key==='Enter') aplicarFiltros(1)" />
+          </div>
+        </div>
+
+                <div class="field-group">
+          <label>Prioridade Vistoria (P1 a P5)</label>
+          <select id="f-prioridade" class="select-ctrl" onchange="aplicarFiltros(1)" title="Classificação por urgência de fiscalização">
+            <option value="">Todas as Prioridades</option>
+            <option value="P1">🚨 P1 • Emergencial 24h (⭐⭐⭐⭐⭐)</option>
+            <option value="P2">🔥 P2 • Crítico 72h (⭐⭐⭐⭐)</option>
+            <option value="P3">⚠️ P3 • Alta Prioridade 7d (⭐⭐⭐)</option>
+            <option value="P4">📟 P4 • Troca Programada (⭐⭐)</option>
+            <option value="P5">✅ P5 • Monitoramento (⭐)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Nível Risco Fraude/Perda</label>
+          <select id="f-risco" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos os Níveis</option>
+            <option value="CRÍTICO">🔴 CRÍTICO (Score ≥ 60)</option>
+            <option value="CRITICO_ALTO">🔥 CRÍTICO + ALTO (≥ 40)</option>
+            <option value="ALTO">🟠 ALTO (Score 40–59)</option>
+            <option value="MÉDIO">🟡 MÉDIO (Score 20–39)</option>
+            <option value="BAIXO">🟢 BAIXO (Score &lt; 20)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Ilha (EDEC)</label>
+          <select id="f-ilha" class="select-ctrl" onchange="aoMudarIlha(this.value)">
+            <option value="">Todas as Ilhas (4 Ilhas)</option>
+            <option value="Santiago">Santiago</option>
+            <option value="Fogo">Fogo</option>
+            <option value="Maio">Maio</option>
+            <option value="Brava">Brava</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Unidade Comercial (DESC_UNI)</label>
+          <select id="f-uni" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todas as Unidades</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Autos Fraude CF1 &amp; Jurídico</label>
+          <select id="f-cf1" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos (Com e Sem CF1)</option>
+            <option value="__COM_CF1__">⚖️ Apenas COM Auto CF1</option>
+            <option value="__REINCIDENTE__">🔁 Reincidentes CF1 (≥ 2 Autos)</option>
+            <option value="__DIVIDA_CF1__">💰 Com Dívida CF1 em Aberto</option>
+            <option value="Enviado ao MP">🏛️ Processo Enviado ao MP</option>
+            <option value="A enviar ao MP">📋 Processo A Enviar ao MP</option>
+            <option value="__COM_FOTOS__">📸 Auto CF1 Com Fotos</option>
+            <option value="__SEM_CF1__">✅ Sem Histórico CF1</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Situação Cobrança 2026 (COB_J)</label>
+          <select id="f-cobranca" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos os Perfis</option>
+            <option value="Devedor Sem Pagamento 2026">🚨 Devedor SEM Pagamento 2026</option>
+            <option value="Devedor em Amortização">🔄 Devedor em Amortização (Pagou)</option>
+            <option value="Regular Adimplente">✅ Regular Adimplente</option>
+            <option value="__MAT_LONGA__">⏳ Pagamento Dívida Antiga (≥6m)</option>
+            <option value="Sem Movimento">⚪ Sem Movimento</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Estado do Contrato (EST_CTR)</label>
+          <select id="f-estado" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos os Estados</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Grupo de Cliente (GRUP_TP_CLI)</label>
+          <select id="f-grupo" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos os Grupos</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Produto / Setor</label>
+          <select id="f-produto" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos os Produtos (Energia + Água)</option>
+            <option value="__ELETRICIDADE__">⚡ Eletricidade (EB, EE, EM)</option>
+            <option value="AG_ADS">💧 Conta Especial AdS (Águas de Santiago)</option>
+            <option value="AG_OUTROS">🚰 Restantes Clientes de Água (AG)</option>
+            <option value="AG">🌊 Total Água (AdS + Clientes AG)</option>
+            <option value="EB">EB • Baixa Tensão Normal</option>
+            <option value="EE">EE • Especial / BTE</option>
+            <option value="EM">EM • Média Tensão</option>
+          </select>
+        </div>
+
+        <button class="btn btn-amber" onclick="aplicarFiltros(1)" style="height: 33px;">
+          🔍 Filtrar Base
+        </button>
+      </div>
+
+      <div class="filter-row-bottom">
+        <div class="field-group">
+          <label>Posto de Transformação (PT Específico)</label>
+          <input type="text" id="f-pt" list="lista-pts-opcoes" class="input-ctrl mono" placeholder="Escolher ou digitar PT (Ex: EugenioLima2...)" onchange="aplicarFiltros(1)" onkeydown="if(event.key==='Enter') aplicarFiltros(1)" autocomplete="off" />
+          <datalist id="lista-pts-opcoes"></datalist>
+        </div>
+
+        <div class="field-group">
+          <label>Anomalia de Leitura</label>
+          <select id="f-anomalia" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todas (Com e Sem)</option>
+            <option value="__COM_ANOMALIA__">⚠️ Apenas COM Anomalia</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Maturidade Leitura / Contador</label>
+          <select id="f-mat-leit" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todas as Leituras</option>
+            <option value="< 5 meses">✅ Recente (&lt; 5 meses)</option>
+            <option value="> 5 meses">⚠️ Sem Leitura (&gt; 5 meses)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Filtro de Dívida (ECV) / Prescrição</label>
+          <div style="display:flex; gap:6px;">
+            <select id="f-divida" class="select-ctrl" onchange="aplicarFiltros(1)">
+              <option value="">Dívida: Todas</option>
+              <option value="gt0">Dívida &gt; 0</option>
+              <option value="prescrita">⏳ Prescrita (&gt; 5 Anos)</option>
+              <option value="exigivel">✅ Exigível (≤ 5 Anos)</option>
+              <option value="baixa_divida">🔌 Baixa p/ Dívida (EST 25)</option>
+              <option value="outros_tit">👥 Outros Clientes (CIL+ID)</option>
+              <option value="cil_99999999">🗂️ CIL 99999999 (Isolado)</option>
+              <option value="gt10000">&gt; 10.000 ECV</option>
+              <option value="gt50000">&gt; 50.000 ECV</option>
+              <option value="gt100000">&gt; 100.000 ECV</option>
+              <option value="sem">Sem Dívida</option>
+            </select>
+            <select id="f-mat-cont" class="select-ctrl" onchange="aplicarFiltros(1)" style="max-width:110px;" title="Idade do Contador">
+              <option value="">Contador</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Alerta de Faturação (T3)</label>
+          <select id="f-desvio" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="">Todos</option>
+            <option value="Desv_Fat">🚨 Com Alerta Desv_Fat</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Ordenar Resultados Por</label>
+          <select id="f-ordem" class="select-ctrl" onchange="aplicarFiltros(1)">
+            <option value="score_risco.desc.nullslast,valor.desc.nullslast">🔥 Maior Score de Risco (0-100 ↓)</option>
+            <option value="valor.desc.nullslast">💰 Maior Dívida Geral (VALOR ↓)</option>
+            <option value="cf1_val_divida.desc.nullslast">⚖️ Maior Dívida Fraude CF1 (↓)</option>
+            <option value="cf1_qtd_autos.desc.nullslast">🔁 Mais Autos de Fraude CF1 (↓)</option>
+            <option value="cob_valor_total.desc.nullslast">💳 Maior Cobrança 2026 (COB_J ↓)</option>
+            <option value="qtd.desc.nullslast">📄 Mais Faturas em Aberto (QTD ↓)</option>
+            <option value="med_fat.desc.nullslast">⚡ Maior Consumo Médio (Med_Fat ↓)</option>
+            <option value="cil.asc">🔢 Número de CIL (Crescente ↑)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Atalhos Táticos de Auditoria (Perdas, CF1 &amp; Cobrança)</label>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn" style="flex:1; padding:6px 7px; font-size:11px;" onclick="atalhoAuditoria('critico')">🔴 Crítico</button>
+            <button class="btn" style="flex:1; padding:6px 7px; font-size:11px;" onclick="atalhoAuditoria('cf1')">⚖️ Autos CF1</button>
+            <button class="btn" style="flex:1; padding:6px 7px; font-size:11px;" onclick="atalhoAuditoria('sem_pagamento')">💸 Devedor s/ Pag.</button>
+            <button class="btn" style="flex:1; padding:6px 7px; font-size:11px;" onclick="atalhoAuditoria('fraude')">🚨 Fraude</button>
+          </div>
+        </div>
+
+        <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); text-align:right;">
+          Mostrando <strong id="lbl-range" style="color:var(--accent-cyan);">--</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MAP + UNIDADES COMERCIAIS + TOP PTs -->
+    <section class="middle-grid">
+      <!-- GEOREFERENCED MAP -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span id="lbl-titulo-mapa">🌍 Mapa Georreferenciado de Risco de Perdas (Região Sul)</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span class="panel-badge" id="map-count-badge">Carregando mapa...</span>
+            <select id="map-limit" class="select-ctrl" style="width:auto; padding:2px 6px; font-size:11px; height:24px; font-family:var(--font-mono);" onchange="carregarMapaFiltrado(ultimoTokenFiltro)" title="Limite de alvos georreferenciados no mapa">
+              <option value="2000" selected>Top 2.000 Georref.</option>
+              <option value="5000">Top 5.000 Georref.</option>
+              <option value="15000">Top 15.000 Georref.</option>
+              <option value="100000">Todos os Georref.</option>
+            </select>
+            <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="alternarCamadaMapa()">🛰️ Satélite / Escuro</button>
+          </div>
+        </div>
+        <div id="santiago-map"></div>
+      </div>
+
+      <!-- BREAKDOWN BY UNIDADE COMERCIAL -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <div class="panel-title" id="lbl-titulo-unidades">🏢 Unidades Comerciais (Região Sul)</div>
+          <span class="panel-badge">Clique para filtrar</span>
+        </div>
+        <div class="ranking-list" id="lista-unidades"></div>
+      </div>
+
+      <!-- TOP 10 PTS BY RISK & DEBT -->
+      <div class="panel-box">
+        <div class="panel-header">
+          <div class="panel-title">⚡ Top 10 PTs por Risco Crítico &amp; Dívida</div>
+          <span class="panel-badge">Clique para focar PT</span>
+        </div>
+        <div class="ranking-list" id="lista-pts"></div>
+      </div>
+    </section>
+
+    <!-- 4. HIGH-DENSITY CONTRACTS TABLE -->
+    <section class="table-container">
+      <div class="panel-header">
+        <div class="panel-title">
+          📋 Grelha Consolidada de Contratos, Autos CF1 e Cobrança 2026 (Clique numa linha para abrir o Dossiê Completo)
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="panel-badge" id="table-total-badge">-- registos</span>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="scada-table">
+          <thead>
+            <tr>
+              <th style="min-width:130px;">Prioridade Vistoria</th>
+              <th style="text-align:right; min-width:110px;">Perda Est. (ECV/mês)</th>
+              <th>Score / Risco</th>
+              <th>CIL</th>
+              <th>Unidade</th>
+              <th>Localidade</th>
+              <th>PT</th>
+              <th>Nome do Cliente</th>
+              <th>Estado Contrato</th>
+              <th>Autos CF1 / Jurídico</th>
+              <th>Cobrança 2026 (COB_J)</th>
+              <th>Contador</th>
+              <th>Mat. Leitura</th>
+              <th>Anomalia Leitura</th>
+              <th>Diagnóstico do Motor de Risco</th>
+              <th style="text-align:right;">Fat. T3</th>
+              <th style="text-align:right;">Med_Fat</th>
+              <th>Alerta</th>
+              <th style="text-align:right;">Qtd</th>
+              <th style="text-align:right;">Dívida (ECV)</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo">
+            <tr><td colspan="20" style="text-align:center; padding:32px; color:var(--text-secondary);">Carregando registos do Supabase...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div id="pag-info">Página 1</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="btn-prev" onclick="mudarPagina(-1)">◀ Anterior</button>
+          <button class="btn" id="btn-next" onclick="mudarPagina(1)">Seguinte ▶</button>
+        </div>
+      </div>
+    </section>
+
+    </div><!-- FIM MÓDULO 1 -->
+
+
+    <!-- MÓDULOS 2 E 5: EM ATUALIZAÇÃO -->
+    
+    <!-- ================================================================= -->
+    <!-- MÓDULO 3: GESTÃO DEDICADA DE DÍVIDA & INADIMPLÊNCIA (ATIVO)        -->
+    <!-- ================================================================= -->
+        <div id="modulo-mod3" class="module-pane hidden">
+
+      <!-- Header Executivo da Aba -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:36px; height:36px; border-radius:6px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); display:grid; place-items:center; font-size:18px;">
+            💰
+          </div>
+          <div>
+            <h2 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+              Centro de Gestão de Dívida &amp; Inadimplência Estrutural
+              <span class="brand-tag" style="background:rgba(239,68,68,0.15); color:#F87171; border-color:rgba(239,68,68,0.35);">Recuperação de Receita</span>
+            </h2>
+            <p style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+              Inteligência de crédito, aging da dívida, segregação institucional e esteira tática de corte e negociação
+            </p>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="resetarFiltrosDivida()">↺ Limpar Filtros</button>
+          <button class="btn btn-amber" onclick="exportarCSVDivida()">⬇ Exportar Base Devedores (CSV)</button>
+        </div>
+      </div>
+
+      <!-- Faixa de KPIs Executivos de Dívida (8 Cards em Grid 4x2) -->
+      <section class="kpi-strip" style="margin-bottom:18px;">
+        <div class="kpi-card amber">
+          <div class="kpi-label"><span>DÍVIDA TOTAL CARTEIRA</span><span id="lbl-kpi-div-subtipo">REGIÃO SUL (ECV)</span></div>
+          <div class="kpi-value" id="kpi-div-total">13.548.243.579 ECV</div>
+          <div class="kpi-sub" id="kpi-div-total-sub">103.524 devedores (3.009.600 fat.) • Presc. &gt;5a: 6,83 B (50,4%)</div>
+        </div>
+
+        <div class="kpi-card red">
+          <div class="kpi-label"><span>INADIMPLÊNCIA CRÍTICA</span><span>SEM AMORTIZAÇÃO</span></div>
+          <div class="kpi-value" id="kpi-div-critica">11.748.962.861 ECV</div>
+          <div class="kpi-sub" id="kpi-div-critica-sub">40.612 clientes (86.7% estagnada)</div>
+        </div>
+
+        <div class="kpi-card emerald">
+          <div class="kpi-label"><span>COBRANÇA REALIZADA 2026</span><span>ARRECADADO COB_J</span></div>
+          <div class="kpi-value" id="kpi-div-arrecadado">2.541.070.380 ECV</div>
+          <div class="kpi-sub" id="kpi-div-arrecadado-sub">62.912 pagadores (2026)</div>
+        </div>
+
+        <div class="kpi-card cyan">
+          <div class="kpi-label"><span>COBRANÇA E017 VS DÍVIDA (17)</span><span>EDEC SUL 2026</span></div>
+          <div class="kpi-value" id="kpi-div-taxa-recup">--%</div>
+          <div class="kpi-sub" id="kpi-div-taxa-recup-sub">Cobrança E017 vs Dívida EDEC Sul (17)</div>
+        </div>
+
+        <div class="kpi-card purple">
+          <div class="kpi-label"><span>TICKET MÉDIO DEVEDOR</span><span>EXPOSIÇÃO / CLIENTE</span></div>
+          <div class="kpi-value" id="kpi-div-ticket-medio">130.871 ECV</div>
+          <div class="kpi-sub" id="kpi-div-ticket-medio-sub">Média: 29.1 fat./cliente</div>
+        </div>
+
+        <div class="kpi-card amber" style="cursor:pointer;" onclick="document.getElementById('div-faixa').value='250k'; aplicarFiltrosDivida(1);" title="Clique para filtrar os Grandes Devedores (&gt; 250.000 ECV)">
+          <div class="kpi-label"><span>CONCENTRAÇÃO TOP DEVEDORES</span><span>PARETO 80/20</span></div>
+          <div class="kpi-value" id="kpi-div-grandes">11.494.688.817 ECV</div>
+          <div class="kpi-sub" id="kpi-div-grandes-sub">5.541 contas &gt;250k (84.8% da dívida) • 989 &gt;1M</div>
+        </div>
+
+        <div class="kpi-card red" style="cursor:pointer;" onclick="ativarAcaoGestao('fraude_cf1')" title="Clique para filtrar Devedores com Auto de Fraude CF1">
+          <div class="kpi-label"><span>DEVEDORES C/ AUTO CF1</span><span>FRAUDE + DÍVIDA</span></div>
+          <div class="kpi-value" id="kpi-div-cf1">5.681 clientes</div>
+          <div class="kpi-sub" id="kpi-div-cf1-sub">Dív. CF1: 108.580.309 ECV • MP: 692</div>
+        </div>
+
+        <div class="kpi-card cyan">
+          <div class="kpi-label"><span>CARTEIRA EM RISCO</span><span>CRÍTICO + ALTO</span></div>
+          <div class="kpi-value" id="kpi-div-risco">17.933 clientes</div>
+          <div class="kpi-sub" id="kpi-div-risco-sub">9.968 Crít. / 7.965 Alto • Sc: 18.7/100</div>
+        </div>
+      </section>
+
+      <!-- SEGREGAÇÃO POR PRODUTO, DISCRIMINAÇÃO ADS VS RESTANTES ÁGUA & TITULARIDADE NO CIL -->
+      <section style="background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:14px 18px; margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:16px;">⚡💧👥</span>
+            <span style="font-family:var(--font-display); font-size:13.5px; font-weight:700; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.04em;">
+              Segmentação por Produto (AdS vs. Restantes Água) &amp; Histórico de Titulares no CIL
+            </span>
+            <span class="badge" style="background:rgba(6,182,212,0.18); color:#22D3EE; border:1px solid #06B6D4; font-size:10px; font-weight:700;">ELETRICIDADE • AdS • CLIENTES ÁGUA • MULTI-TITULAR</span>
+          </div>
+          <!-- Botões de Filtro Rápido de Produto -->
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-prod-pill active" id="btn-prod-todos" onclick="selecionarProdutoDivida('')">
+              🌐 Todos (<span id="pill-tot-div">13.548.243.579 ECV</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-prod-elet" onclick="selecionarProdutoDivida('__ELETRICIDADE__')">
+              ⚡ Eletricidade (<span id="pill-elet-div">8.102.944.044 ECV</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-prod-agua-ads" onclick="selecionarProdutoDivida('AG_ADS')">
+              💧 AdS Especial (<span id="pill-agua-ads-div">4.102.843.957 ECV</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-prod-agua-outros" onclick="selecionarProdutoDivida('AG_OUTROS')">
+              🚰 Restantes Água AG (<span id="pill-agua-outros-div">1.342.455.578 ECV</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-prod-agua" onclick="selecionarProdutoDivida('AG')">
+              🌊 Total Água (<span id="pill-agua-div">5.445.299.535 ECV</span>)
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px;">
+          <!-- Card 1: Eletricidade -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-bright); border-radius:6px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selecionarProdutoDivida('__ELETRICIDADE__')" title="Clique para filtrar apenas Eletricidade (EB, EE, EM)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10.5px; color:#FBBF24; font-weight:700;">
+                <span>⚡ ELETRICIDADE (EB/EE/EM)</span>
+                <span class="badge badge-warn" style="font-size:9px;" id="prod-pct-elet">59.8%</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:var(--text-primary); margin:4px 0;" id="prod-val-elet">
+                8.102.944.044 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-elet">
+                103.504 devedores (2.707.770 fat.) • Rede Elétrica
+              </div>
+            </div>
+            <div style="font-size:14px; color:var(--text-muted); font-family:var(--font-mono);">➔</div>
+          </div>
+
+          <!-- Card 2: Conta Especial AdS (Águas de Santiago) -->
+          <div style="background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.45); border-radius:6px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selecionarProdutoDivida('AG_ADS')" title="Clique para isolar exclusivamente os 2 CILs da Águas de Santiago S.A. (AdS - CIL 60220187 e 60220188)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10.5px; color:#22D3EE; font-weight:700;">
+                <span>💧 CONTA ESPECIAL AdS</span>
+                <span class="badge" style="background:rgba(6,182,212,0.25); color:#22D3EE; border:1px solid #06B6D4; font-size:9px;" id="prod-pct-agua">30.3% (75.3% Água)</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#38BDF8; margin:4px 0;" id="prod-val-agua">
+                4.102.843.957 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-agua">
+                2 CILs AdS (112 fat.: 1,67B E021 + 2,43B Sul 07)
+              </div>
+            </div>
+            <div style="font-size:14px; color:#22D3EE; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+
+          <!-- Card 3: Restantes Devedores de Água (Clientes Finais AG) -->
+          <div style="background:rgba(14,165,233,0.06); border:1px solid rgba(56,189,248,0.35); border-radius:6px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selecionarProdutoDivida('AG_OUTROS')" title="Clique para filtrar os restantes 11.477 clientes devedores de Água (excluindo AdS)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10.5px; color:#7DD3FC; font-weight:700;">
+                <span>🚰 RESTANTES CLIENTES ÁGUA</span>
+                <span class="badge" style="background:rgba(56,189,248,0.18); color:#7DD3FC; border:1px solid rgba(56,189,248,0.4); font-size:9px;" id="prod-pct-agua-outros">9.9% (24.7% Água)</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#E0F2FE; margin:4px 0;" id="prod-val-agua-outros">
+                1.342.455.578 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-agua-outros">
+                11.477 clientes AG (418.790 fat. • Dom/Aut/Priv)
+              </div>
+            </div>
+            <div style="font-size:14px; color:#7DD3FC; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+
+          <!-- Card 4: Dívida de Outros Titulares (Contratos Anteriores no CIL + ID) -->
+          <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.4); border-radius:6px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('div-faixa').value='outros_tit'; aplicarFiltrosDivida(1);" title="Clique para filtrar os CILs onde existe dívida acumulada em nome de titulares/contratos anteriores (CIL + ID != Titular EDEC 17)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10.5px; color:#FBBF24; font-weight:700;">
+                <span>👥 OUTROS CLIENTES (CIL+ID)</span>
+                <span class="badge badge-warn" style="font-size:9px;" id="prod-pct-outros-tit">8.3% (95.9% Presc.)</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#FBBF24; margin:4px 0;" id="prod-val-outros-tit">
+                1.124.876.917 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-outros-tit">
+                9.996 CILs c/ dív. ant. • 1.078,6M Presc. &gt;5a (+ 34,5M CIL 99999999)
+              </div>
+            </div>
+            <div style="font-size:14px; color:#FBBF24; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+        </div>
+
+        <!-- FAIXA DE INDICADORES DE PRESCRIÇÃO (> 5 ANOS), EXIGIBILIDADE, BAIXA POR DÍVIDA (ESTCTR 25) E CONTA ISOLADA 99999999 -->
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-top:12px;">
+          <!-- Card P1: Dívida Prescrita (> 5 Anos) -->
+          <div style="background:rgba(244,63,94,0.07); border:1px solid rgba(244,63,94,0.4); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('div-faixa').value='prescrita'; aplicarFiltrosDivida(1);" title="Clique para filtrar os CILs com Faturas Prescritas (&gt; 5 anos, emissão anterior a Nov/2021)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#FB7185; font-weight:700;">
+                <span>⏳ DÍVIDA PRESCRITA (&gt; 5 ANOS)</span>
+                <span class="badge" style="background:rgba(244,63,94,0.2); color:#FB7185; border:1px solid rgba(244,63,94,0.4); font-size:9px;" id="ind-pct-prescrita">50.4% da Carteira</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#FDA4AF; margin:3px 0;" id="ind-val-prescrita">
+                6.825.450.741 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-prescrita">
+                42.288 CILs (2.148.957 fat. &lt; Nov/2021) • 07 Sul + 70 SARL
+              </div>
+            </div>
+            <div style="font-size:13px; color:#FB7185; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+
+          <!-- Card P2: Dívida Exigível (<= 5 Anos) -->
+          <div style="background:rgba(16,185,129,0.07); border:1px solid rgba(16,185,129,0.4); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('div-faixa').value='exigivel'; aplicarFiltrosDivida(1);" title="Clique para filtrar os CILs com Dívida Exigível / Não Prescrita (≤ 5 anos, emissão a partir de Nov/2021)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#34D399; font-weight:700;">
+                <span>✅ DÍVIDA EXIGÍVEL (≤ 5 ANOS)</span>
+                <span class="badge badge-ok" style="font-size:9px;" id="ind-pct-exigivel">49.6% da Carteira</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#6EE7B7; margin:3px 0;" id="ind-val-exigivel">
+                6.722.792.838 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-exigivel">
+                860.643 fat. recentes • EDEC 17 (1,53B • 100%) + AdS (3,81B)
+              </div>
+            </div>
+            <div style="font-size:13px; color:#34D399; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+
+          <!-- Card P3: Contas em Baixa por Dívida (ESTCTR 25) -->
+          <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.4); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('div-faixa').value='baixa_divida'; aplicarFiltrosDivida(1);" title="Clique para filtrar os CILs com contrato(s) em Baixa por Dívida (ESTCTR = 25)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#C084FC; font-weight:700;">
+                <span>🔌 BAIXA POR DÍVIDA (EST 25)</span>
+                <span class="badge badge-purple" style="font-size:9px;" id="ind-pct-baixa-div">28.7% (89.1% Presc.)</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#E9D5FF; margin:3px 0;" id="ind-val-baixa-div">
+                3.883.174.004 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-baixa-div">
+                26.760 CILs c/ baixa p/ dívida • 3,46 B ECV prescritos &gt;5a
+              </div>
+            </div>
+            <div style="font-size:13px; color:#C084FC; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+
+          <!-- Card P4: Conta Técnica Isolada (CIL 99999999) -->
+          <div style="background:rgba(148,163,184,0.08); border:1px solid rgba(148,163,184,0.4); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('div-faixa').value='cil_99999999'; aplicarFiltrosDivida(1);" title="Clique para inspecionar a Conta Técnica Isolada CIL 99999999 (468 clientes sem local de consumo definido)">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#CBD5E1; font-weight:700;">
+                <span>🗂️ CIL 99999999 (ISOLADO)</span>
+                <span class="badge" style="background:#1E293B; color:#E2E8F0; border:1px solid #475569; font-size:9px;" id="ind-pct-99999999">468 Clientes s/ Local</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#F1F5F9; margin:3px 0;" id="ind-val-99999999">
+                34.488.555 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-99999999">
+                478 fat. (27,97 M / 81,1% presc. &gt;5a) • Isolado de rankings
+              </div>
+            </div>
+            <div style="font-size:13px; color:#CBD5E1; font-family:var(--font-mono); font-weight:700;">➔</div>
+          </div>
+        </div>
+
+        <!-- SÍNTESE ANALÍTICA EXECUTIVA: DISCRIMINAÇÃO ÁGUA, ALOCAÇÃO CIL+ID (PRIORIDADE EDEC 17) E PRESCRIÇÃO (> 5 ANOS) -->
+        <div style="margin-top:12px; padding:10px 14px; background:rgba(15,23,42,0.75); border:1px solid var(--border-dim); border-left:3px solid #22D3EE; border-radius:6px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px; font-size:11.5px; line-height:1.45;">
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; font-weight:700; color:#22D3EE; text-transform:uppercase; margin-bottom:4px;">
+              💧 Análise Discriminada de Água (Total AG: 5.445.299.535 ECV | 40,19% da Carteira)
+            </div>
+            <div style="color:var(--text-secondary);">
+              • <strong style="color:#38BDF8; cursor:pointer;" onclick="selecionarProdutoDivida('AG_ADS')">Conta Especial AdS (Águas de Santiago S.A.):</strong> <strong>4.102.843.957 ECV</strong> (<strong>75,35%</strong> da Água | <strong>30,28%</strong> da Dívida Total) em <strong>2 CILs</strong> (<code>60220187</code> e <code>60220188</code>, 112 fat.: 1,67B na Emp. 21 + 2,43B na Emp. 07 • <strong>3,81B exigível ≤5a</strong> e 296,0M &gt;5a).<br>
+              • <strong style="color:#7DD3FC; cursor:pointer;" onclick="selecionarProdutoDivida('AG_OUTROS')">Restantes Clientes de Água (AG Clientes Finais):</strong> <strong>1.342.455.578 ECV</strong> (<strong>24,65%</strong> da Água | <strong>9,91%</strong> da Dívida Total) em <strong>11.477 CILs</strong> (418.790 fat. antigas de <code>07 ELECTRA Sul</code> e <code>70 ELECTRA SARL</code> — <strong>~100% prescritas &gt; 5 anos</strong>): Domésticos (964,7M), Autarquias (240,2M), Privados (123,2M) e Estado (24,2M).
+            </div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; font-weight:700; color:#FBBF24; text-transform:uppercase; margin-bottom:4px;">
+              👥 Alocação por CIL + ID_CLIENTE (Prioridade Contrato 17 - EDEC SA)
+            </div>
+            <div style="color:var(--text-secondary);">
+              • <strong>Regra de Ouro (CIL + ID):</strong> A dívida é sempre vinculada ao par <code>CIL + ID_CLIENTE</code> (cada cliente assume a sua dívida). O titular de referência do CIL é o do contrato <strong>17 - EDEC SA</strong> (<code>116.151 CILs</code> + <code>2 AdS</code>; <code>5.652 CILs</code> legados AG).<br>
+              • <strong>Titular EDEC (17) vs. Consumidores Anteriores:</strong> <strong>12.388.870.436 ECV (91,44%)</strong> pertencem ao titular atual (5,72B presc. em 07/70 + 6,67B exigível), enquanto <strong style="color:#FBBF24; cursor:pointer;" onclick="document.getElementById('div-faixa').value='outros_tit'; aplicarFiltrosDivida(1);">1.124.876.917 ECV (8,30%)</strong> são de <strong>outros clientes (CIL+ID)</strong> em <strong>9.996 CILs</strong> (sendo <strong>1.078,6M / 95,88% prescritos &gt;5 anos</strong>!), além do <strong style="color:#E2E8F0; cursor:pointer;" onclick="document.getElementById('div-faixa').value='cil_99999999'; aplicarFiltrosDivida(1);">CIL 99999999 isolado (34,49M / 468 clientes)</strong>.
+            </div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; font-weight:700; color:#FB7185; text-transform:uppercase; margin-bottom:4px;">
+              ⏳ Prescrição (&gt; 5 Anos) &amp; Baixa por Dívida (História Societária: 70 ➔ 07 ➔ 17)
+            </div>
+            <div style="color:var(--text-secondary);">
+              • <strong>Sem Mistura entre Ficheiros:</strong> <strong>70 - ELECTRA SARL</strong> (<code>2,54 B</code>, <strong>~100% prescrita &gt;5a</strong>) e <strong>07 - ELECTRA Sul</strong> (<code>7,80 B</code>, <strong>4,28 B / 54,9% prescrita &gt;5a</strong>) já não emitem contratos nem faturas; a <strong>17 - EDEC SA</strong> (<code>1,53 B</code>, <strong>0% prescrita</strong>) concentra os contratos ativos, a faturação atual e as cobranças de toda a carteira.<br>
+              • <strong style="color:#C084FC; cursor:pointer;" onclick="document.getElementById('div-faixa').value='baixa_divida'; aplicarFiltrosDivida(1);">Contas em Baixa por Dívida (ESTCTR 25):</strong> <strong>3.883.174.004 ECV (28,66%)</strong> em <strong>26.760 CILs</strong>, dos quais <strong>3.458.875.443 ECV (89,07%) já estão prescritos (&gt; 5 anos)</strong>.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEGREGAÇÃO POR EMPRESA CREDORA (EDEC SA, ELECTRA SA, EDEC SUL, ELECTRA SARL) -->
+      <section style="background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:14px 18px; margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:16px;">🏢</span>
+            <span style="font-family:var(--font-display); font-size:13.5px; font-weight:700; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.04em;">
+              Composição da Carteira por Empresa Credora
+            </span>
+            <span class="badge" style="background:rgba(242,142,43,0.18); color:#F28E2B; border:1px solid #F28E2B; font-size:10px; font-weight:700;">SEGREGAÇÃO HISTÓRICA / SOCIETÁRIA</span>
+          </div>
+          <!-- Botões de Filtro Rápido de Empresa -->
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-prod-pill active" id="btn-emp-todas" onclick="selecionarEmpresaDivida('')">
+              🌐 Todas as Empresas (<span id="pill-tot-emp">--</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-emp-17" onclick="selecionarEmpresaDivida('17')">
+              🏢 17 - EDEC Sul (<span id="pill-emp-17">--</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-emp-21" onclick="selecionarEmpresaDivida('21')">
+              ⚡ 21 - Electra SA (<span id="pill-emp-21">--</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-emp-7" onclick="selecionarEmpresaDivida('7')">
+              📍 07 - Electra Sul (<span id="pill-emp-7">--</span>)
+            </button>
+            <button class="btn-prod-pill" id="btn-emp-70" onclick="selecionarEmpresaDivida('70')">
+              🏛️ 70 - Electra SARL (<span id="pill-emp-70">--</span>)
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px;">
+          <!-- Card 1: EDEC Sul (17) -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid rgba(96,165,250,0.4); border-radius:6px; padding:12px 14px; cursor:pointer;" onclick="selecionarEmpresaDivida('17')" title="Filtrar clientes com faturas em atraso da EDEC Sul (Código 17 - Contratos Ativos, Faturação Corrente Energia e Cobranças)">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-family:var(--font-mono); font-size:11px; color:#60A5FA; font-weight:700;">🏢 17 - EDEC SUL</span>
+              <span class="badge" style="background:rgba(96,165,250,0.18); color:#60A5FA; border:1px solid rgba(96,165,250,0.4); font-size:9.5px;" id="emp-pct-17">11.3% (0% Presc.)</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:16px; font-weight:800; color:var(--text-primary); margin:2px 0;" id="emp-val-17">1.534.592.254 ECV</div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="emp-det-17">66.153 devedores (422.259 fat.) • Faturação &amp; Cobrança Atual</div>
+          </div>
+
+          <!-- Card 2: Electra SA (21) -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid rgba(251,191,36,0.4); border-radius:6px; padding:12px 14px; cursor:pointer;" onclick="selecionarEmpresaDivida('21')" title="Filtrar clientes com dívida Electra SA (Código 21, Contrato Especial AdS)">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-family:var(--font-mono); font-size:11px; color:#FBBF24; font-weight:700;">⚡ 21 - ELECTRA SA</span>
+              <span class="badge badge-warn" style="font-size:9.5px;" id="emp-pct-21">12.4% (0% Presc.)</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:16px; font-weight:800; color:#FBBF24; margin:2px 0;" id="emp-val-21">1.674.373.567 ECV</div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="emp-det-21">1 devedor (46 fat.) • Contrato Especial AdS</div>
+          </div>
+
+          <!-- Card 3: Electra Sul (07) -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid rgba(167,139,250,0.4); border-radius:6px; padding:12px 14px; cursor:pointer;" onclick="selecionarEmpresaDivida('7')" title="Filtrar clientes com dívida Electra Sul (Código 07 - Legado Regional Sul)">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-family:var(--font-mono); font-size:11px; color:#A78BFA; font-weight:700;">📍 07 - ELECTRA SUL</span>
+              <span class="badge" style="background:rgba(167,139,250,0.18); color:#A78BFA; border:1px solid rgba(167,139,250,0.4); font-size:9.5px;" id="emp-pct-7">57.6% (54.9% Presc.)</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:16px; font-weight:800; color:var(--text-primary); margin:2px 0;" id="emp-val-7">7.798.766.855 ECV</div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="emp-det-7">45.948 dev. (1.748.966 fat.) • 4,28B Presc. &gt;5a</div>
+          </div>
+
+          <!-- Card 4: Electra SARL (70) -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid rgba(244,114,182,0.4); border-radius:6px; padding:12px 14px; cursor:pointer;" onclick="selecionarEmpresaDivida('70')" title="Filtrar clientes com dívida legada Electra SARL (Código 70 - Legado Antigo)">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-family:var(--font-mono); font-size:11px; color:#F472B6; font-weight:700;">🏛️ 70 - ELECTRA SARL</span>
+              <span class="badge" style="background:rgba(244,114,182,0.18); color:#F472B6; border:1px solid rgba(244,114,182,0.4); font-size:9.5px;" id="emp-pct-70">18.8% (~100% Presc.)</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:16px; font-weight:800; color:var(--text-primary); margin:2px 0;" id="emp-val-70">2.540.510.903 ECV</div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="emp-det-70">22.393 dev. (838.329 fat.) • 2,55B Presc. &gt;5a</div>
+          </div>
+        </div>
+
+        <!-- ETAPA 4: EVOLUÇÃO HISTÓRICA MENSAL POR EMPRESA CREDORA (SNAPSHOT_MENSAL) -->
+        <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border-dim);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-family:var(--font-display); font-size:12.5px; font-weight:800; color:var(--text-primary);">
+                📈 EVOLUÇÃO HISTÓRICA 2026 POR EMPRESA CREDORA (Fev/2026 ➔ Nov/2026 • Base Homogénea)
+              </span>
+              <span class="badge" style="background:rgba(16,185,129,0.15); color:#34D399; border:1px solid rgba(16,185,129,0.35); font-size:10px;" id="snap-scope-badge">Região Sul (4 Ilhas)</span>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);" id="snap-delta-summary">
+              A carregar série histórica de snapshots...
+            </div>
+          </div>
+          <div id="snap-history-grid" style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; align-items:stretch;">
+            <!-- Barras Empilhadas por Período -->
+            <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:6px; padding:12px 14px;" id="snap-bars-container">
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">A sincronizar santiago_snapshot_mensal...</div>
+            </div>
+            <!-- Variação Acumulada no Ano por Empresa -->
+            <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:6px; padding:12px 14px;" id="snap-deltas-container">
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">A calcular variações por empresa...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATRIZ DE DECISÃO OPERACIONAL DA GESTÃO (AÇÕES TÁTICAS COM 1 CLIQUE) -->
+      <section style="margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+            <span>⚡</span> MATRIZ DE DECISÃO GERENCIAL: AÇÕES TÁTICAS RECOMENDADAS
+            <span class="badge badge-warn" style="font-size:10px;">SELEÇÃO RÁPIDA</span>
+          </div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
+            Clique em qualquer ação para filtrar automaticamente a esteira operacional
+          </div>
+        </div>
+
+        <div class="action-matrix-grid">
+          <!-- Ação 1: Corte Imediato -->
+          <div class="action-card action-cut" id="card-act-corte" onclick="ativarAcaoGestao('corte_urgente')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:#F87171; text-transform:uppercase; letter-spacing:0.05em;">🚨 Ação 1: Piquete / Corte</span>
+              <span class="badge badge-danger" style="font-size:9.5px; padding:1px 6px;">CORTE IMEDIATO</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Grandes Devedores s/ Pagamento</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:8px;">
+              Privados &amp; Domésticos (&gt; 250k ECV) estagnados sem amortização em 2026. Alvos de suspensão imediata de fornecimento.
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; color:#F87171; font-weight:600;">
+              <span>Filtrar Alvos de Corte</span> ➔
+            </div>
+          </div>
+
+          <!-- Ação 2: Brigada Mista CF1 + Dívida -->
+          <div class="action-card action-fraud" id="card-act-fraude" onclick="ativarAcaoGestao('fraude_cf1')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:#FBBF24; text-transform:uppercase; letter-spacing:0.05em;">⚡ Ação 2: Brigada Mista</span>
+              <span class="badge badge-warn" style="font-size:9.5px; padding:1px 6px;">FRAUDE + DÍVIDA</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Devedores com Auto CF1</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:8px;">
+              Contratos com autos de fiscalização/anomalia e dívida faturada. Prioridade de vistoria e acompanhamento jurídico/MP.
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; color:#FBBF24; font-weight:600;">
+              <span>Filtrar Casos CF1</span> ➔
+            </div>
+          </div>
+
+          <!-- Ação 3: Protocolo Estado & Autarquias -->
+          <div class="action-card action-gov" id="card-act-gov" onclick="ativarAcaoGestao('governo_autarquia')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:#818CF8; text-transform:uppercase; letter-spacing:0.05em;">🏛️ Ação 3: Protocolo Gestão</span>
+              <span class="badge" style="background:#1E1B4B; color:#C7D2FE; font-size:9.5px; padding:1px 6px;">SETOR PÚBLICO</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Autarquias &amp; Setor Público</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:8px;">
+              Câmaras Municipais e entidades de Estado (&gt; 1.4B ECV). Exige conciliação contábil, encontro de contas e protocolo diretivo.
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; color:#818CF8; font-weight:600;">
+              <span>Filtrar Setor Público</span> ➔
+            </div>
+          </div>
+
+          <!-- Ação 4: Negociação & Acordo Ativo -->
+          <div class="action-card action-deal" id="card-act-deal" onclick="ativarAcaoGestao('acordo_amortizacao')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:#34D399; text-transform:uppercase; letter-spacing:0.05em;">🤝 Ação 4: Renegociação</span>
+              <span class="badge badge-ok" style="font-size:9.5px; padding:1px 6px;">AMORTIZAÇÃO</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Devedores em Amortização</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:8px;">
+              Clientes com pagamentos efetuados em 2026 mas com dívida acumulada. Perfil ideal para plano estruturado de parcelamento.
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; color:#34D399; font-weight:600;">
+              <span>Filtrar em Amortização</span> ➔
+            </div>
+          </div>
+
+          <!-- Ação 5: Protocolo Especial AdS (Água) -->
+          <div class="action-card action-water" id="card-act-ads" onclick="ativarAcaoGestao('ads_especial')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:#22D3EE; text-transform:uppercase; letter-spacing:0.05em;">💧 Ação 5: Protocolo AdS</span>
+              <span class="badge" style="background:rgba(6,182,212,0.25); color:#22D3EE; border-color:#06B6D4; font-size:9.5px; padding:1px 6px;">4.10B ECV • AdS</span>
+            </div>
+            <div style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Águas de Santiago (AdS)</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:8px;">
+              2 contas especiais AdS com 4.102,8 M ECV (112 fat.: 1,67B E021 + 2,43B Sul 07), discriminadas dos 1.342,5 M ECV dos restantes 11.477 clientes de Água.
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; color:#22D3EE; font-weight:600;">
+              <span>Isolar Contratos AdS</span> ➔
+            </div>
+          </div>
+        </div>
+      </section>
+
+      
+      <!-- ============================================================== -->
+      <!-- SIMULADOR FINANCEIRO DE RECUPERAÇÃO DE RECEITA (CASH-IN)       -->
+      <!-- ============================================================== -->
+      <section class="sim-panel-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+              <span>💼</span> SIMULADOR FINANCEIRO DE RECUPERAÇÃO DE RECEITA (CASH-IN SIMULATOR)
+              <span class="badge badge-warn" style="font-size:10px;">PROJEÇÃO ESTRATÉGICA</span>
+            </div>
+            <p style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+              Ajuste as metas de liquidez por segmento de carteira para projetar a injeção direta de caixa da EDEC
+            </p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="aplicarCenarioSimulacao('conservador')" title="Cenário de Baixo Impacto (5% Grandes, 10% Estado, 3% Massa)">Conservador</button>
+            <button class="btn btn-sm btn-amber" onclick="aplicarCenarioSimulacao('moderado')" title="Cenário Recomendado (15% Grandes, 25% Estado, 7% Massa)">Moderado</button>
+            <button class="btn btn-sm" style="border-color:#EF4444; color:#F87171;" onclick="aplicarCenarioSimulacao('agressivo')" title="Cenário de Choque Operacional (25% Grandes, 40% Estado, 12% Massa)">Agressivo</button>
+            <button class="btn btn-sm" onclick="exportarRelatorioSimulacao()">⬇ Exportar Cenário (CSV)</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:18px;">
+          <!-- Coluna dos Sliders -->
+          <div>
+            <!-- Slider 1: Grandes Devedores Privados -->
+            <div style="margin-bottom:12px;">
+              <div class="sim-slider-label">
+                <span>🔥 Grandes Devedores Privados (&gt;250k ECV):</span>
+                <span id="lbl-sim-grandes">15% (389.9 M ECV)</span>
+              </div>
+              <input type="range" min="0" max="50" value="15" step="1" id="slider-sim-grandes" class="sim-range-input" oninput="atualizarSimulador()">
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">
+                <span>0% (0 ECV)</span><span id="base-lbl-grandes">Base: 2.60 Bilhões ECV</span><span id="max-lbl-grandes">50% (1.30 B ECV)</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Protocolo Estado & Autarquias -->
+            <div style="margin-bottom:12px;">
+              <div class="sim-slider-label">
+                <span>🏛️ Protocolo Estado &amp; Autarquias (Setor Público):</span>
+                <span id="lbl-sim-gov" style="color:#818CF8;">25% (648.9 M ECV)</span>
+              </div>
+              <input type="range" min="0" max="50" value="25" step="1" id="slider-sim-gov" class="sim-range-input" style="accent-color:#818CF8;" oninput="atualizarSimulador()">
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">
+                <span>0% (0 ECV)</span><span id="base-lbl-gov">Base: 2.60 Bilhões ECV</span><span id="max-lbl-gov">50% (1.30 B ECV)</span>
+              </div>
+            </div>
+
+            <!-- Slider 3: Cobrança em Massa Doméstica / PME -->
+            <div style="margin-bottom:12px;">
+              <div class="sim-slider-label">
+                <span>🏠 Cobrança em Massa &amp; Pré-Pago (Doméstico/PME):</span>
+                <span id="lbl-sim-massa" style="color:#34D399;">7% (128.9 M ECV)</span>
+              </div>
+              <input type="range" min="0" max="30" value="7" step="1" id="slider-sim-massa" class="sim-range-input" style="accent-color:#34D399;" oninput="atualizarSimulador()">
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">
+                <span>0% (0 ECV)</span><span id="base-lbl-massa">Base: 1.84 Bilhão ECV</span><span id="max-lbl-massa">30% (552.6 M ECV)</span>
+              </div>
+            </div>
+
+            <!-- Slider 4: Regularização Fraudes CF1 -->
+            <div>
+              <div class="sim-slider-label">
+                <span>⚡ Regularização de Fraudes CF1 (Autos Faturados):</span>
+                <span id="lbl-sim-cf1" style="color:#C084FC;">30% (32.6 M ECV)</span>
+              </div>
+              <input type="range" min="0" max="100" value="30" step="5" id="slider-sim-cf1" class="sim-range-input" style="accent-color:#C084FC;" oninput="atualizarSimulador()">
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">
+                <span>0% (0 ECV)</span><span id="base-lbl-cf1">Base: 108.6 Milhões ECV</span><span id="max-lbl-cf1">100% (108.6 M ECV)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna de Impacto Financeiro Projetado -->
+          <div class="sim-kpi-result">
+            <div>
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em;">
+                INJEÇÃO ADICIONAL DE CAIXA (CASH-IN)
+              </div>
+              <div style="font-family:var(--font-mono); font-size:26px; font-weight:800; color:#34D399; margin-top:2px;" id="sim-res-total">
+                +1.200.295.676 ECV
+              </div>
+              <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted); margin-top:2px;" id="sim-res-sub">
+                Projeção líquida de entrada direta no caixa da distribuidora
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; border-top:1px dashed var(--border-bright); padding-top:10px;">
+              <div>
+                <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted);">NOVA TAXA RECUPERAÇÃO</div>
+                <div style="font-family:var(--font-mono); font-size:17px; font-weight:700; color:#FBBF24;" id="sim-res-taxa">33.6%</div>
+                <div style="font-size:10px; color:var(--text-secondary);" id="sim-res-taxa-atual">Atual: 22.8%</div>
+              </div>
+              <div>
+                <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted);">META MENSAL (12M)</div>
+                <div style="font-family:var(--font-mono); font-size:17px; font-weight:700; color:var(--accent-cyan);" id="sim-res-mensal">100.0M ECV/mês</div>
+                <div style="font-size:10px; color:var(--text-secondary);">Fluxo mensalizado</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <button class="btn btn-amber" style="width:100%; font-size:12px;" onclick="ativarAcaoGestao('corte_urgente')">
+                🎯 Executar Piquetes Prioritários
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- ROTEIRIZADOR DE PIQUETES POR POSTO DE TRANSFORMAÇÃO (PT)       -->
+      <!-- ============================================================== -->
+      <section class="pt-cluster-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+              <span>⚡</span> ROTEIRIZADOR OPERACIONAL DE PIQUETES POR POSTO DE TRANSFORMAÇÃO (PT)
+              <span class="badge badge-info" style="font-size:10px;">CLUSTER GEOGRÁFICO DE CORTE</span>
+            </div>
+            <p style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+              Selecione um transformador para gerar a Ordem de Serviço (OS) com os clientes vizinhos mais críticos
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="sel-roteiro-pt" class="select-ctrl" style="min-width:220px;" onchange="carregarRoteiroPT(this.value)">
+              <option value="Tirachapeu">⚡ PT Tirachapeu (Praia)</option>
+              <option value="EugenioLima1">⚡ PT EugenioLima1 (Praia)</option>
+              <option value="AchadinhaCima1">⚡ PT AchadinhaCima1 (Praia)</option>
+              <option value="AchadinhaCima2">⚡ PT AchadinhaCima2 (Praia)</option>
+              <option value="VilaNova">⚡ PT VilaNova (Praia)</option>
+              <option value="Calabaceira1">⚡ PT Calabaceira1 (Praia)</option>
+              <option value="Safende2">⚡ PT Safende2 (Praia)</option>
+              <option value="PSTSafende">⚡ PT PSTSafende (Praia)</option>
+              <option value="BelaVista">⚡ PT BelaVista (Praia)</option>
+              <option value="ElectraAsomada">⚡ PT ElectraAsomada (St. Catarina)</option>
+              <option value="ChaoBom">⚡ PT ChaoBom (Tarrafal)</option>
+              <option value="AchadaFazenda">⚡ PT AchadaFazenda (Santa Cruz)</option>
+            </select>
+            <button class="btn btn-amber" onclick="abrirModalOrdemPiquete()">📋 Gerar Folha de Piquete (Imprimir OS)</button>
+            <button class="btn" onclick="exportarRoteiroPTCSV()">⬇ Exportar Roteiro (CSV)</button>
+          </div>
+        </div>
+
+        <!-- Barra de Métricas do PT Selecionado -->
+        <div class="pt-summary-bar">
+          <div class="pt-summary-card">
+            <div class="pt-lbl">Dívida Acumulada no PT</div>
+            <div class="pt-val" style="color:#FBBF24;" id="pt-card-divida">113.446.288 ECV</div>
+          </div>
+          <div class="pt-summary-card">
+            <div class="pt-lbl">Contratos Devedores</div>
+            <div class="pt-val" style="color:var(--accent-cyan);" id="pt-card-contratos">896 clientes</div>
+          </div>
+          <div class="pt-summary-card">
+            <div class="pt-lbl">Autos de Fraude CF1</div>
+            <div class="pt-val" style="color:#F87171;" id="pt-card-cf1">132 autos</div>
+          </div>
+          <div class="pt-summary-card">
+            <div class="pt-lbl">Arrecadado 2026 no PT</div>
+            <div class="pt-val" style="color:#34D399;" id="pt-card-cobrado">9.478.839 ECV</div>
+          </div>
+        </div>
+
+        <!-- Preview da Rota de Campo do PT (Top 5 Devedores Imediatos) -->
+        <div style="background:var(--bg-input); border:1px solid var(--border-dim); border-radius:6px; padding:10px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--text-primary);">
+              🎯 Alvos Prioritários de Campo neste PT (Top Contratos para Piquete):
+            </span>
+            <button class="btn btn-sm" onclick="filtrarTabelaPorPTAtual()">
+              🔍 Ver Todos os Devedores deste PT na Tabela Principal
+            </button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="telemetry-table" style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th>CIL</th>
+                  <th>CONTADOR</th>
+                  <th>NOME DO CLIENTE</th>
+                  <th>LOCALIDADE / RUA</th>
+                  <th style="text-align:right;">DÍVIDA</th>
+                  <th style="text-align:right;">FATURAS</th>
+                  <th>STATUS</th>
+                  <th>FRAUDE</th>
+                  <th style="text-align:center;">AÇÃO PIQUETE</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-preview-roteiro-pt">
+                <tr><td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">A carregar alvos do PT...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- VISÃO DE INTELIGÊNCIA DE DISTRIBUIÇÃO (CONCELHOS & TOP PTS) -->
+      <section class="middle-grid" style="grid-template-columns: 1.15fr 1fr; margin-bottom: 18px;">
+        <!-- Distribuição por Concelho -->
+        <div class="panel-box">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="icon">📍</span>
+              Concentração &amp; Eficácia por Concelho (Unidades)
+            </div>
+            <span class="panel-badge" id="badge-concelhos-total">Região Sul (4 Ilhas)</span>
+          </div>
+          <div class="ranking-list" id="lista-unidades-divida" style="max-height: 250px;">
+            <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando distribuição por concelho...</div>
+          </div>
+        </div>
+
+        <!-- Top Postos de Transformação (PTs) com Maior Dívida -->
+        <div class="panel-box">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="icon">⚡</span>
+              Top Postos de Transformação (PTs) com Maior Dívida
+            </div>
+            <span class="panel-badge" style="color:var(--accent-amber);" id="badge-pts-criticos">Foco Operacional</span>
+          </div>
+          <div class="ranking-list" id="lista-pts-divida" style="max-height: 250px;">
+            <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando PTs críticos da Região Sul...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Painel de Filtros Especializados de Dívida -->
+      <section class="filter-panel" style="margin-bottom:18px;">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="icon">🔍</span>
+            Filtros Especializados de Inadimplência &amp; Grandes Devedores
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" onclick="resetarFiltrosDivida()">↺ Limpar Filtros</button>
+            <button class="btn btn-amber" onclick="exportarCSVDivida()">⬇ Exportar Lista de Devedores (CSV)</button>
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <!-- Busca Rápida -->
+          <div class="field-group" style="grid-column: span 2;">
+            <label>Pesquisa Rápida (CIL, ID Cliente, Nome, NIB)</label>
+            <div class="search-box">
+              <input type="text" id="div-busca" class="input-ctrl" placeholder="Ex: 60017107, 60103056, Maria..." onkeydown="if(event.key==='Enter') aplicarFiltrosDivida(1)">
+              <button class="btn" onclick="aplicarFiltrosDivida(1)">Pesquisar</button>
+            </div>
+          </div>
+
+          <!-- Ilha (EDEC) -->
+          <div class="field-group">
+            <label>Ilha (EDEC)</label>
+            <select id="div-ilha" class="select-ctrl" onchange="aoMudarIlhaDivida(this.value)">
+              <option value="">Todas as Ilhas (4 Ilhas)</option>
+              <option value="Santiago">Santiago</option>
+              <option value="Fogo">Fogo</option>
+              <option value="Maio">Maio</option>
+              <option value="Brava">Brava</option>
+            </select>
+          </div>
+
+          <!-- Unidade Comercial / Concelho -->
+          <div class="field-group">
+            <label>Unidade Comercial (Concelho)</label>
+            <select id="div-uni" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todas as Unidades</option>
+              <option value="Praia">Praia (Santiago)</option>
+              <option value="Santa Catarina">Santa Catarina (Santiago)</option>
+              <option value="Santa Cruz">Santa Cruz (Santiago)</option>
+              <option value="Tarrafal">Tarrafal (Santiago)</option>
+              <option value="Calheta S. Miguel">Calheta S. Miguel (Santiago)</option>
+              <option value="São Domingos">São Domingos (Santiago)</option>
+              <option value="São Filipe">São Filipe (Fogo)</option>
+              <option value="Mosteiros">Mosteiros (Fogo)</option>
+              <option value="Maio">Maio</option>
+              <option value="Brava">Brava</option>
+            </select>
+          </div>
+
+          <!-- Localidade / Bairro / PT -->
+          <div class="field-group">
+            <label>Localidade / Bairro / PT</label>
+            <input type="text" id="div-localidade" class="input-ctrl" placeholder="Ex: Palmarejo, Tirachapeu..." onkeydown="if(event.key==='Enter') aplicarFiltrosDivida(1)">
+          </div>
+
+          <!-- Tipo de Cliente -->
+          <div class="field-group">
+            <label>Tipo de Cliente</label>
+            <select id="div-grupo" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todos os Tipos</option>
+              <option value="__SETOR_PUBLICO__">🏛️ Setor Público (Estado + Autarquias + Emp. Pública)</option>
+              <option value="Doméstico">Doméstico</option>
+              <option value="Empresa Privada">Empresa Privada</option>
+              <option value="Autarquia">Autarquia</option>
+              <option value="Estado">Estado</option>
+              <option value="Empresa Publica">Empresa Pública</option>
+            </select>
+          </div>
+
+          <!-- Empresa Credora -->
+          <div class="field-group">
+            <label>Empresa Credora</label>
+            <select id="div-empresa" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todas as Empresas</option>
+              <option value="17">🏢 17 - EDEC Sul (Atual)</option>
+              <option value="21">⚡ 21 - Electra SA (AdS)</option>
+              <option value="7">📍 07 - Electra Sul (Legado)</option>
+              <option value="70">🏛️ 70 - Electra SARL (Legado)</option>
+            </select>
+          </div>
+
+          <!-- Produto -->
+          <div class="field-group">
+            <label>Produto / Nível Tensão</label>
+            <select id="div-produto" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todos os Produtos (Energia + Água)</option>
+              <option value="__ELETRICIDADE__">⚡ Eletricidade (EB, EE, EM)</option>
+              <option value="AG_ADS">💧 Conta Especial AdS (Águas de Santiago)</option>
+              <option value="AG_OUTROS">🚰 Restantes Devedores de Água (Clientes AG)</option>
+              <option value="AG">🌊 Total Água (AdS + Clientes AG)</option>
+              <option value="EB">EB - Baixa Tensão Normal</option>
+              <option value="EE">EE - Especial / BTE</option>
+              <option value="EM">EM - Média Tensão</option>
+            </select>
+          </div>
+
+          <!-- Faixa de Dívida / Prescrição / Titularidade -->
+          <div class="field-group">
+            <label>Valor / Prescrição / Titularidade</label>
+            <select id="div-faixa" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="todas">Qualquer Valor (&gt; 0 ECV)</option>
+              <option value="prescrita">⏳ Com Dívida Prescrita (&gt; 5 Anos)</option>
+              <option value="exigivel">✅ Com Dívida Exigível (≤ 5 Anos)</option>
+              <option value="baixa_divida">🔌 Com Baixa por Dívida (ESTCTR 25)</option>
+              <option value="outros_tit">👥 Com Dívida de Outro Cliente (CIL+ID)</option>
+              <option value="cil_99999999">🗂️ Conta Técnica Isolada (CIL 99999999)</option>
+              <option value="grandes">🔥 Grandes Devedores (&gt; 1.000.000 ECV)</option>
+              <option value="250k">&gt; 250.000 ECV</option>
+              <option value="50k">&gt; 50.000 ECV</option>
+              <option value="10k">&gt; 10.000 ECV</option>
+              <option value="ate10k">Até 10.000 ECV</option>
+            </select>
+          </div>
+
+          <!-- Status de Cobrança 2026 -->
+          <div class="field-group">
+            <label>Perfil Cobrança 2026</label>
+            <select id="div-cobranca" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todos os Devedores</option>
+              <option value="Devedor Sem Pagamento 2026">🚨 Sem Pagamento em 2026 (Crítico)</option>
+              <option value="Devedor em Amortização">🟡 Em Amortização (Com Pagamento)</option>
+            </select>
+          </div>
+
+          <!-- Fraude Fiscalização CF1 -->
+          <div class="field-group">
+            <label>Fiscalização CF1 / Fraude</label>
+            <select id="div-cf1" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Todos (Com e Sem CF1)</option>
+              <option value="com_cf1">⚡ Com Auto de Fraude CF1</option>
+              <option value="cf1_mp">⚖️ Processo Enviado ao MP</option>
+              <option value="sem_cf1">Sem Registo de Auto CF1</option>
+            </select>
+          </div>
+
+          <!-- Quantidade de Faturas -->
+          <div class="field-group">
+            <label>Qtd Faturas em Dívida</label>
+            <select id="div-qtd-fat" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="">Qualquer Quantidade</option>
+              <option value="1a3">1 a 3 faturas (Recente)</option>
+              <option value="4a12">4 a 12 faturas (Média)</option>
+              <option value="gt12">&gt; 12 faturas (Dívida Antiga / Crítica)</option>
+            </select>
+          </div>
+
+          <!-- Ordenação -->
+          <div class="field-group">
+            <label>Classificar Por</label>
+            <select id="div-ordem" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
+              <option value="valor.desc">💰 Maior Dívida Total (ECV)</option>
+              <option value="qtd.desc">📑 Maior Qtd de Faturas</option>
+              <option value="cob_valor_total.desc">💵 Maior Pagamento 2026</option>
+              <option value="score_risco.desc">⚠️ Maior Score de Risco</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabela de Devedores Enriquecida -->
+      <section class="table-container">
+        <div class="panel-header" style="border-bottom:1px solid var(--border-dim); padding-bottom:12px;">
+          <div class="panel-title">
+            <span class="icon">📋</span>
+            Lista Operacional de Devedores &amp; Recomendações Táticas
+            <span style="font-family:var(--font-mono); font-size:12px; color:var(--accent-amber); margin-left:8px;" id="div-contagem-total">0 contratos</span>
+          </div>
+          <div class="pagination-controls" id="div-paginacao-topo"></div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="telemetry-table">
+            <thead>
+              <tr>
+                <th>CIL</th>
+                <th>ID CLIENTE</th>
+                <th>NOME DO CLIENTE</th>
+                <th>UNIDADE</th>
+                <th>LOCALIDADE / PT</th>
+                <th>TIPO</th>
+                <th>PROD</th>
+                <th style="text-align:right;">FATURAS</th>
+                <th style="text-align:right;">DÍVIDA TOTAL</th>
+                <th style="text-align:right;">PAGO 2026</th>
+                <th>STATUS COBRANÇA</th>
+                <th>FRAUDE CF1</th>
+                <th>AÇÃO RECOMENDADA</th>
+                <th style="text-align:center;">FICHA</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-divida-corpo">
+              <tr><td colspan="14" style="text-align:center; padding:32px; color:var(--text-secondary);">Carregando esteira de devedores da Região Sul...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-footer" style="display:flex; justify-content:space-between; align-items:center; padding-top:12px;">
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);" id="div-paginacao-info">Página 1 de 1</div>
+          <div class="pagination-controls" id="div-paginacao-baixo"></div>
+        </div>
+      </section>
+    </div>
+
+
+        <!-- MÓDULO 2: CENTRO GEOESPACIAL DE BALANÇO DE PTS & TOPOGRAFIA 3D (ATIVO) -->
+    <div id="modulo-mod2" class="module-pane hidden">
+      <!-- Header do Módulo 2 -->
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:38px; height:38px; border-radius:6px; background:#EBF5FB; border:1px solid #BEE3F8; display:grid; place-items:center; font-size:20px; color:#4E79A7;">
+            🌐
+          </div>
+          <div>
+            <h2 style="font-family:var(--font-display); font-size:15.5px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+              Centro Geoespacial de Balanço Energético dos PTs
+              <span class="brand-tag" style="background:#EBF5FB; color:#2B6CB0; border-color:#BEE3F8;">Google Maps / Leaflet</span>
+            </h2>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+              Polígonos oficiais dos Postos de Transformação (PTs) medidos • Balanço Energético Injetada (SL7000) vs Faturada (BT + IP)
+            </p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select id="mod2-trimestre" class="select-ctrl" style="min-width:190px;" onchange="mudarTrimestreBalancoPT(this.value)">
+            <option value="2026-T3">3º Trim 2026 (Jul–Set)</option>
+            <option value="2026-T2">2º Trim 2026 (Abr–Jun)</option>
+            <option value="2026-T1">1º Trim 2026 (Jan–Mar)</option>
+          </select>
+          <button class="btn" onclick="resetarCamera3D()" title="Recentrar o mapa em todos os PTs medidos">
+            ↺ Centrar Mapa
+          </button>
+          <button class="btn btn-amber" onclick="selecionarModulo('mod1')" title="Ver contratos associados na Triagem">
+            📊 Ir para Triagem de Contratos
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs Reais do Balanço Energético por PT (apenas PTs medidos com cobertura) -->
+      <div class="kpi-strip" style="grid-template-columns: repeat(5, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>PTs MEDIDOS C/ COBERTURA</span><span>SL7000 + CL_PT</span></div>
+          <div class="kpi-value" id="m2-kpi-pts">--</div>
+          <div class="kpi-sub" id="m2-kpi-pts-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>ENERGIA INJETADA</span><span>OBIS 1.1.1.8.0</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="m2-kpi-inj">--</div>
+          <div class="kpi-sub" id="m2-kpi-inj-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>ENERGIA FATURADA</span><span>EDEC SUL (BT + IP)</span></div>
+          <div class="kpi-value" style="color:#34D399;" id="m2-kpi-fat">--</div>
+          <div class="kpi-sub" id="m2-kpi-fat-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>PERDA TOTAL vs PNT</span><span>TÉCNICA REF. 5%</span></div>
+          <div class="kpi-value" style="color:#F87171;" id="m2-kpi-perda">--</div>
+          <div class="kpi-sub" id="m2-kpi-perda-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>IMPACTO FINANCEIRO PNT</span><span>@ 35,81 ECV/kWh</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="m2-kpi-fin">--</div>
+          <div class="kpi-sub" id="m2-kpi-fin-sub">--</div>
+        </div>
+      </div>
+
+      <!-- Barra de Reconciliação Global BT (Cobertura de Cadastro) -->
+      <div id="m2-reconciliacao-bar" style="background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:8px 14px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; font-size:11.5px; color:var(--text-secondary); font-family:var(--font-mono);">
+        <span>A carregar reconciliação BT da ilha...</span>
+      </div>
+
+      <!-- Grid Principal do Módulo 2 -->
+      <div class="geo3d-container">
+        <!-- Mapa Google Maps + Polígonos dos PTs Medidos -->
+        <div class="canvas-3d-box">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span>🛰️</span> Google Maps — Polígonos das Zonas de PTs Medidos (Ilha de Santiago)
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn" id="btn-m2-camada" onclick="alternarCamadaMapaPT()" style="padding:4px 10px; font-size:11px;">🗺️ Alternar Ruas / Satélite</button>
+              <button class="btn" onclick="resetarCamera3D()" style="padding:4px 10px; font-size:11px;">↺ Centrar Ilha</button>
+            </div>
+          </div>
+          <div class="canvas-3d-viewport" id="map-mod2-pts" style="height:520px; position:relative; z-index:1;"></div>
+          <div style="display:flex; gap:14px; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <span style="font-weight:700;">Severidade da Perda:</span>
+            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#59A14F; margin-right:4px;"></span>Normal (&lt; 15%)</span>
+            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#F28E2B; margin-right:4px;"></span>Alerta (15%–30%)</span>
+            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#E15759; margin-right:4px;"></span>Crítico (&gt; 30%)</span>
+            <span style="margin-left:auto; color:var(--text-muted);">Clique num polígono para inspecionar o PT</span>
+          </div>
+        </div>
+
+        <!-- Sidebar de Detalhe e Balanço do PT -->
+        <div class="pt-detail-sidebar">
+          <div class="pt-card-balance">
+            <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+              <label for="m2-filtro-pt" style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--text-secondary); white-space:nowrap;">🔎 Filtrar PT:</label>
+              <select id="m2-filtro-pt" class="select-ctrl" style="flex:1;" onchange="selecionarPT3DPorId(this.value)">
+                <option value="">A carregar PTs...</option>
+              </select>
+            </div>
+            <div class="pt-balance-header">
+              <div>
+                <span class="badge" id="pt-sel-badge" style="background:#FDE8E8; color:#9B1C1C; border:1px solid #F8B4B4;">--</span>
+                <h3 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); margin-top:4px;" id="pt-sel-codigo">
+                  Selecione um PT...
+                </h3>
+                <div style="font-size:11.5px; color:var(--text-muted);" id="pt-sel-local">
+                  --
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:10.5px; color:var(--text-muted); text-transform:uppercase;">Taxa de Perda</div>
+                <div style="font-size:22px; font-weight:700; color:#E15759;" id="pt-sel-taxa">--%</div>
+              </div>
+            </div>
+
+            <!-- Balanço de Energia (Sankey / Bar Breakdown) -->
+            <div class="pt-energy-flow-box">
+              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">
+                Balanço Energético Trimestral do Transformador
+              </div>
+
+              <!-- Injetada -->
+              <div class="flow-bar-row">
+                <div class="flow-bar-labels">
+                  <span style="font-weight:600; color:var(--text-primary);">⚡ Energia Total Injetada:</span>
+                  <span style="font-family:var(--font-mono); font-weight:700;" id="pt-sel-injetada">-- MWh</span>
+                </div>
+                <div class="flow-bar-track">
+                  <div class="flow-bar-fill" style="width:100%; background:#4E79A7;"></div>
+                </div>
+              </div>
+
+              <!-- Faturada Regular -->
+              <div class="flow-bar-row">
+                <div class="flow-bar-labels">
+                  <span style="color:#59A14F; font-weight:600;" id="pt-lbl-fat-pct">📗 Faturada (Clientes + IP):</span>
+                  <span style="font-family:var(--font-mono); color:#59A14F; font-weight:700;" id="pt-sel-faturada">-- MWh</span>
+                </div>
+                <div class="flow-bar-track">
+                  <div class="flow-bar-fill" style="width:0%; background:#59A14F;" id="pt-bar-faturada"></div>
+                </div>
+              </div>
+
+              <!-- Perda Técnica Ref. (5%) -->
+              <div class="flow-bar-row">
+                <div class="flow-bar-labels">
+                  <span style="color:#60A5FA; font-weight:600;" id="pt-lbl-tec-pct">⚙️ Perda Técnica Ref. (5,0%):</span>
+                  <span style="font-family:var(--font-mono); color:#60A5FA; font-weight:700;" id="pt-sel-tec">-- MWh</span>
+                </div>
+                <div class="flow-bar-track">
+                  <div class="flow-bar-fill" style="width:5%; background:#60A5FA;" id="pt-bar-tec"></div>
+                </div>
+              </div>
+
+              <!-- Perda Não Técnica (PNT) -->
+              <div class="flow-bar-row">
+                <div class="flow-bar-labels">
+                  <span style="color:#E15759; font-weight:600;" id="pt-lbl-perda-pct">🚨 Perda Não Técnica (PNT):</span>
+                  <span style="font-family:var(--font-mono); color:#E15759; font-weight:700;" id="pt-sel-perda">-- MWh</span>
+                </div>
+                <div class="flow-bar-track">
+                  <div class="flow-bar-fill" style="width:0%; background:#E15759;" id="pt-bar-perda"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicadores Sénior do PT -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Prejuízo PNT / Trim.</div>
+                <div style="font-family:var(--font-mono); font-size:14.5px; font-weight:700; color:#E15759; margin-top:2px;" id="pt-sel-prejuizo">--</div>
+                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-delta">Δ Trim.: --</div>
+              </div>
+              <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Dívida &amp; Clientes</div>
+                <div style="font-family:var(--font-mono); font-size:14.5px; font-weight:700; color:#F28E2B; margin-top:2px;" id="pt-sel-divida">--</div>
+                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-clientes">--</div>
+              </div>
+              <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Risco Score v2 &amp; Fat. 0</div>
+                <div style="font-family:var(--font-mono); font-size:13.5px; font-weight:700; color:#FBBF24; margin-top:2px;" id="pt-sel-risco">--</div>
+                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-cons-med">--</div>
+              </div>
+              <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Inspeções &amp; Diagnóstico</div>
+                <div style="font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--text-primary); margin-top:2px;" id="pt-sel-insp">--</div>
+                <div style="font-size:10px; margin-top:2px;" id="pt-sel-diag">--</div>
+              </div>
+            </div>
+
+            <!-- Ação Rápida de Filtro -->
+            <button class="btn btn-amber" style="width:100%; justify-content:center; padding:9px 14px; font-size:12.5px;" onclick="filtrarPTNaTriagem()" id="btn-filtrar-pt-triagem">
+              🔍 Filtrar Clientes deste PT na Triagem
+            </button>
+          </div>
+
+          <!-- Top 5 PTs Críticos -->
+          <div class="panel-box" style="padding:14px 16px;">
+            <div class="panel-title" style="margin-bottom:10px;">
+              <span>🏆</span> Top Postos de Transformação Mais Críticos da Ilha
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;" id="ranking-pts-3d-list">
+              <!-- Preenchido via script -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matriz de Priorização + Top Alvos Score v2 do PT -->
+      <div style="display:grid; grid-template-columns:1.1fr 1fr; gap:14px;">
+        <div class="panel-box" style="padding:14px 16px;">
+          <div class="panel-header" style="margin-bottom:8px;">
+            <div class="panel-title"><span>🎯</span> Matriz de Priorização: Taxa de Perda (%) × Volume Perdido (MWh)</div>
+            <span style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">Quadrante Sup. Direito = Top Offenders</span>
+          </div>
+          <div id="m2-matriz-priorizacao" style="width:100%; height:290px; position:relative;"></div>
+        </div>
+
+        <div class="panel-box" style="padding:14px 16px; display:flex; flex-direction:column;">
+          <div class="panel-header" style="margin-bottom:8px;">
+            <div class="panel-title"><span>🕵️</span> Top 10 Alvos de Inspeção no PT (<span id="m2-alvos-pt-nome" style="color:#60A5FA;">--</span>)</div>
+            <button class="btn" onclick="exportarAlvosPTCSV()" style="padding:4px 10px; font-size:11px;">📥 Exportar CSV Campo</button>
+          </div>
+          <div class="table-scroll" style="max-height:290px; flex:1;">
+            <table>
+              <thead>
+                <tr>
+                  <th>CIL</th>
+                  <th>Cliente</th>
+                  <th>Tar.</th>
+                  <th style="text-align:right;">Score v2</th>
+                  <th style="text-align:right;">Dívida (ECV)</th>
+                  <th>Motivos Principais</th>
+                </tr>
+              </thead>
+              <tbody id="m2-tbody-alvos-pt"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela Completa de PTs Medidos (Balanço Real) -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div class="panel-header" style="margin-bottom:10px;">
+          <div class="panel-title">
+            <span>⚡</span> Balanço Detalhado de Todos os PTs Medidos (SL7000 vs Faturação BT + IP)
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select id="m2-filtro-diag" class="select-ctrl" style="min-width:210px; font-size:11.5px;" onchange="filtrarTabelaPTs()">
+              <option value="todos">Todos os PTs Medidos</option>
+              <option value="critico">Apenas Críticos (≥ 30%)</option>
+              <option value="piora">Com Piora (Δ ≥ +3,0 p.p.)</option>
+              <option value="anomalias">Anomalias de Cadastro / Medição</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:380px;">
+          <table>
+            <thead>
+              <tr>
+                <th>PT</th>
+                <th style="white-space:nowrap;">Contador Geral</th>
+                <th>Localidade</th>
+                <th style="text-align:right; white-space:nowrap;">Tot. Clientes</th>
+                <th style="text-align:right; white-space:nowrap;" title="Clientes BT ativos no PT sem consumo faturado (> 0 kWh) no trimestre">QTD Fat. Zero</th>
+                <th style="text-align:right; white-space:nowrap;" title="Contadores instalados há mais de 20 anos">QTD Med. &gt;20a</th>
+                <th style="text-align:right; white-space:nowrap;" title="Contadores com última leitura há mais de 5 meses">QTD Leit. &gt;5m</th>
+                <th style="text-align:right; white-space:nowrap;">IP (Consumo)</th>
+                <th style="text-align:right; white-space:nowrap;">Injetada</th>
+                <th style="text-align:right; white-space:nowrap;">Faturada</th>
+                <th style="text-align:right; white-space:nowrap;">Perda % (PNT %)</th>
+                <th style="text-align:right; white-space:nowrap;">Δ Trim.</th>
+                <th style="text-align:right; white-space:nowrap;">Prejuízo PNT</th>
+                <th style="text-align:right; white-space:nowrap;">Risco v2</th>
+                <th style="text-align:right; white-space:nowrap;">kWh/Cli/Mês</th>
+                <th style="text-align:center;">Diagnóstico</th>
+              </tr>
+            </thead>
+            <tbody id="m2-tbody-pts"></tbody>
+            <tfoot id="m2-tfoot-pts"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 4: PRÉ-PAGAMENTO (MEDIDORES, TOKENS & RISCO GEOGRÁFICO) -->
+    <div id="modulo-mod4" class="module-pane hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:38px; height:38px; border-radius:6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); display:grid; place-items:center; font-size:20px;">💳</div>
+          <div>
+            <h2 style="font-family:var(--font-display); font-size:15.5px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+              Centro de Monitorização Pré-Pagamento &amp; Risco de Bypass
+              <span class="brand-tag" style="background:rgba(59,130,246,0.14); color:#60A5FA; border-color:rgba(59,130,246,0.4);">TOKENS + GIS</span>
+            </h2>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+              Medidores contratualizados, transações de energia, clientes sem compra (&gt;30/60/90d), desvio de consumo e micro-compras anómalas
+            </p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn" onclick="exportarPrepagoCSV(this)">📥 Exportar Lista Filtrada (CSV)</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip" style="grid-template-columns: repeat(5, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>MEDIDORES ATIVOS</span><span>PRÉ-PAGO</span></div>
+          <div class="kpi-value" id="p4-kpi-medidores">--</div>
+          <div class="kpi-sub" id="p4-kpi-medidores-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>VENDAS ENERGIA</span><span>TOKENS</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="p4-kpi-vendas">--</div>
+          <div class="kpi-sub" id="p4-kpi-vendas-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>SEM COMPRA &gt;60 DIAS</span><span>RISCO BYPASS</span></div>
+          <div class="kpi-value" style="color:#F87171;" id="p4-kpi-semcompra">--</div>
+          <div class="kpi-sub" id="p4-kpi-semcompra-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>DESVIO DE COMPRA ≤ -50%</span><span>ÚLT. 60D vs HIST.</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="p4-kpi-desvio">--</div>
+          <div class="kpi-sub" id="p4-kpi-desvio-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>VALOR BAIXO ANÓMALO</span><span>&lt;15 kWh/mês</span></div>
+          <div class="kpi-value" style="color:#A78BFA;" id="p4-kpi-valorbaixo">--</div>
+          <div class="kpi-sub" id="p4-kpi-valorbaixo-sub">--</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.45fr 1fr; gap:14px;">
+        <div class="canvas-3d-box">
+          <div class="panel-header">
+            <div class="panel-title"><span>🛰️</span> Mapa Geográfico de Risco Pré-Pagamento</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" onclick="alternarCamadaMapaPrepago()" style="padding:4px 10px; font-size:11px;">🗺️ Ruas / Satélite</button>
+              <button class="btn" onclick="centrarMapaPrepago()" style="padding:4px 10px; font-size:11px;">↺ Centrar</button>
+            </div>
+          </div>
+          <div id="map-mod4-prepago" style="height:400px; position:relative; z-index:1;"></div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <span style="font-weight:700;">Severidade:</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#E15759; margin-right:4px;"></span>Crítico (Bypass/&gt;60d)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#F28E2B; margin-right:4px;"></span>Alerta (Valor Baixo/31–60d)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#60A5FA; margin-right:4px;"></span>Desvio (-30% a -59%)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#34D399; margin-right:4px;"></span>Normal</span>
+          </div>
+        </div>
+
+        <div class="panel-box" style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+          <div class="panel-title"><span>🏆</span> Top PTs com Maior Risco Pré-Pago (Clique para Filtrar)</div>
+          <div id="p4-ranking-pts" style="display:flex; flex-direction:column; gap:8px; max-height:390px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.25fr 0.85fr 1.15fr; gap:14px;">
+        <div class="panel-box" style="padding:14px 16px;">
+          <div class="panel-header" style="margin-bottom:6px;">
+            <div class="panel-title"><span>📊</span> Evolução Mensal (M ECV vs. MWh)</div>
+            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); display:flex; gap:10px;">
+              <span style="color:#60A5FA;">■ M ECV</span>
+              <span style="color:#FBBF24;">● MWh</span>
+            </div>
+          </div>
+          <div id="p4-chart-mensal" style="height:230px;"></div>
+        </div>
+        <div class="panel-box" style="padding:14px 16px;">
+          <div class="panel-title" style="margin-bottom:6px;"><span>🍩</span> Distribuição de Risco (Filtro Atual)</div>
+          <div id="p4-chart-donut-risco" style="height:230px;"></div>
+        </div>
+        <div class="panel-box" style="padding:14px 16px;">
+          <div class="panel-title" style="margin-bottom:8px;"><span>🧾</span> Faixas de Recarga &amp; Canais de Venda</div>
+          <div id="p4-canais-faixas"></div>
+        </div>
+      </div>
+
+      <div class="table-container" style="padding:14px 16px;">
+        <div class="panel-header" style="margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <div class="panel-title"><span>🔎</span> Lista Priorizada de Medidores Pré-Pagamento <span id="p4-qtd-filtrados" style="font-size:11px; color:var(--text-muted); margin-left:8px;">--</span></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="p4-filtro-risco" class="select-ctrl" onchange="aplicarFiltrosPrepago()">
+              <option value="">Todos os Estados</option>
+              <option value="critico">Crítico (Bypass Provável)</option>
+              <option value="alerta">Alerta (Valor Baixo / 31–60d)</option>
+              <option value="desvio">Desvio Moderado (-30% a -59%)</option>
+              <option value="normal">Normal</option>
+              <option value="sem_60d">Apenas &gt;60 dias s/ compra</option>
+            </select>
+            <select id="p4-filtro-regra" class="select-ctrl" onchange="aplicarFiltrosPrepago()">
+              <option value="">Todas as Regras (Critério)</option>
+              <option value="desvio_50">Desvio Compra ≤ -50%</option>
+              <option value="lt_15kwh">&lt; 15 kWh/mês (Valor Baixo)</option>
+              <option value="sem_3m">≥ 3 Meses (&gt;90d) sem compra</option>
+            </select>
+            <select id="p4-filtro-uni" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todas Unidades</option></select>
+            <select id="p4-filtro-localidade" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todas Localidades</option></select>
+            <select id="p4-filtro-pt" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todos os PTs</option></select>
+            <select id="p4-filtro-modelo" class="select-ctrl" onchange="aplicarFiltrosPrepago()">
+              <option value="">Todos Modelos</option>
+              <option value="HXP100">HXP100 (Monofásico)</option>
+              <option value="HXE310">HXE310 (Trifásico)</option>
+            </select>
+            <input type="text" id="p4-filtro-busca" class="input-ctrl mono" placeholder="Medidor, Nome, PT..." oninput="aplicarFiltrosPrepago()" style="min-width:190px;" />
+            <button class="btn" onclick="limparFiltrosPrepago()" title="Repor todos os filtros de Pré-Pagamento">🧹 Limpar Filtros</button>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:360px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Medidor</th>
+                <th>Cliente</th>
+                <th>Unidade Com.</th>
+                <th>PT</th>
+                <th>Localidade</th>
+                <th>Modelo</th>
+                <th style="text-align:center;">Última Compra</th>
+                <th style="text-align:right;">Dias s/ Compra</th>
+                <th style="text-align:right;">Hist. kWh/mês</th>
+                <th style="text-align:right;">Rec. kWh/mês</th>
+                <th style="text-align:right;">Desvio %</th>
+                <th style="text-align:center;">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="p4-tbody-medidores"></tbody>
+          </table>
+        </div>
+        <div id="p4-paginacao" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-family:var(--font-mono); font-size:11.5px;"></div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 5: ORDENS DE SERVIÇO & RETORNO DE TESOURARIA (MULTI-FONTE) -->
+    <div id="modulo-mod5" class="module-pane hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+        <div>
+          <h2 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            🛠️ Inteligência de Ordens de Serviço, Corte/Religação &amp; Retorno de Tesouraria
+            <span class="brand-tag" style="background:rgba(167,139,250,0.16); color:#A78BFA; border-color:rgba(167,139,250,0.45);">MULTI-FONTE: OS × COBRANÇA × DÍVIDA × RX0</span>
+            <span id="os5-context-badge" class="brand-tag" style="background:rgba(96,165,250,0.14); color:#60A5FA; border-color:rgba(96,165,250,0.4);">REGIÃO SUL (10 UCs) • 7 FAMÍLIAS • TODOS SEGMENTOS</span>
+          </h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+            Desdobramento das 66.352 OS por Estado Real (OR, OP, OA, OE, OC), Conversão em Caixa (7d/30d), Auditoria de Fuga RX0 e Priorização EV_30d
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+          <select id="os5-filtro-uc" class="select-ctrl" onchange="aplicarFiltrosOrdensServico()">
+            <option value="TODAS">Todas as Unidades (Região Sul)</option>
+          </select>
+          <select id="os5-filtro-familia" class="select-ctrl" onchange="aplicarFiltrosOrdensServico()">
+            <option value="TODAS">Todas as 7 Macro-Famílias (66.352 OS)</option>
+          </select>
+          <select id="os5-filtro-segmento" class="select-ctrl" onchange="aplicarFiltrosOrdensServico()">
+            <option value="TODOS">Todos os Segmentos de Consumidor</option>
+          </select>
+          <button class="btn" onclick="limparFiltrosOrdensServico()" title="Repor filtros da Aba 5">🧹 Limpar</button>
+          <span id="os5-sync-status" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">--</span>
+          <button class="btn" onclick="carregarDadosOrdensServico(true)">↻ Atualizar</button>
+        </div>
+      </div>
+
+      <!-- 8 KPIs Executivos da Aba 5 -->
+      <div class="kpi-strip" style="grid-template-columns: repeat(8, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>TOTAL ORDENS SERVIÇO</span><span>EMITIDAS vs OR</span></div>
+          <div class="kpi-value" id="os5-kpi-total">--</div>
+          <div class="kpi-sub" id="os5-kpi-total-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>EFICÁCIA FÍSICA CORTE</span><span>OR / EMITIDAS</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="os5-kpi-corte-efic">--%</div>
+          <div class="kpi-sub" id="os5-kpi-corte-efic-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>CAIXA INDUZIDO (30D)</span><span>PÓS-CORTE + PRÉ-AVISO</span></div>
+          <div class="kpi-value" style="color:#34D399;" id="os5-kpi-caixa-30d">--</div>
+          <div class="kpi-sub" id="os5-kpi-caixa-30d-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>CONVERSÃO &amp; VELOCIDADE</span><span>CORTES REALIZADOS OR</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="os5-kpi-conv-ttc">--</div>
+          <div class="kpi-sub" id="os5-kpi-conv-ttc-sub">--</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="selecionarFilaAcaoOS5('ev_op'); document.getElementById('os5-quadro-filas')?.scrollIntoView({behavior:'smooth'})">
+          <div class="kpi-label"><span>BACKLOG CORTE (OP)</span><span>DÍVIDA EXIGÍVEL RETIDA</span></div>
+          <div class="kpi-value" style="color:#F87171;" id="os5-kpi-backlog-op">--</div>
+          <div class="kpi-sub" id="os5-kpi-backlog-op-sub">--</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="selecionarFilaAcaoOS5('fuga_rx0'); document.getElementById('os5-quadro-filas')?.scrollIntoView({behavior:'smooth'})">
+          <div class="kpi-label"><span>FUGA TAXA RELIGAÇÃO</span><span>RELIG. OR S/ RX0 (2026)</span></div>
+          <div class="kpi-value" style="color:#A78BFA;" id="os5-kpi-fuga-rx0">--</div>
+          <div class="kpi-sub" id="os5-kpi-fuga-rx0-sub">--</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="selecionarFilaAcaoOS5('autoconexao'); document.getElementById('os5-quadro-filas')?.scrollIntoView({behavior:'smooth'})">
+          <div class="kpi-label"><span>SUSPEITA AUTOCONEXÃO</span><span>CORTADO S/ PAGAR</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="os5-kpi-autoconexao">--</div>
+          <div class="kpi-sub" id="os5-kpi-autoconexao-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>NOVAS LIGAÇÕES</span><span>RECEITA EM FILA</span></div>
+          <div class="kpi-value" style="color:#60A5FA;" id="os5-kpi-novas-lig">--</div>
+          <div class="kpi-sub" id="os5-kpi-novas-lig-sub">--</div>
+        </div>
+      </div>
+
+      <!-- QUADRO 1 (DESDOBRAMENTO 66.352 OS) + QUADRO 4 (AUDITORIA POR UNIDADE COMERCIAL) -->
+      <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:14px;">
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="panel-title">
+              <span>📋</span> Desdobramento das 66.352 Ordens de Serviço por Família, Tipo e Estado Real
+            </div>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <select id="os5-modo-detalhe" class="select-ctrl" onchange="aplicarFiltrosOrdensServico()" style="font-size:11px; padding:3px 8px;">
+                <option value="DETALHADO">Detalhado por Tipo de Serviço (41 tipos)</option>
+                <option value="FAMILIA">Agrupado pelas 7 Macro-Famílias</option>
+              </select>
+              <button class="btn" onclick="exportarDesdobramentoFamiliasCSV(this)" title="Exportar lista individual da base de dados das Ordens de Serviço correspondentes ao filtro de momento para CSV" style="font-size:11px; padding:3px 9px; background:rgba(52,211,153,0.14); color:#34D399; border-color:rgba(52,211,153,0.4); font-weight:700;">
+                ⬇ CSV (Lista BD)
+              </button>
+              <button class="btn" onclick="exportarDesdobramentoFamiliasXLSX(this)" title="Exportar quadro Desdobramento das Ordens de Serviço por Família para Excel (.xlsx) com formatação executiva e imagem do quadro" style="font-size:11px; padding:3px 9px; background:rgba(96,165,250,0.16); color:#60A5FA; border-color:rgba(96,165,250,0.45); font-weight:700;">
+                📊 XLSX (Formatado + Imagem)
+              </button>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Macro-Família</th>
+                  <th>Tipo de Serviço (desc_os)</th>
+                  <th style="text-align:right;">Emitidas</th>
+                  <th style="text-align:right; color:#34D399;" title="Ordem Realizada / Resolvida no terreno">OR Realiz.</th>
+                  <th style="text-align:right; color:#F87171;" title="Ordem Pendente não executada">OP Pend.</th>
+                  <th style="text-align:right; color:#FBBF24;" title="Ordem Anulada (pagamento prévio ao corte)">OA Anul.</th>
+                  <th style="text-align:right; color:#60A5FA;" title="Ordem Emitida / Gerada em curso">OE/OG</th>
+                  <th style="text-align:right;" title="Ordem Cancelada por impedimento local">OC Canc.</th>
+                  <th style="text-align:right;">% Exec. (SLA)</th>
+                </tr>
+              </thead>
+              <tbody id="os5-tbody-familias"></tbody>
+              <tfoot id="os5-tfoot-familias"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="panel-title">
+              <span>🏢</span> Auditoria Multi-Fonte por Unidade Comercial (Clicar para Filtrar)
+            </div>
+            <span style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">Backlog OP • Fuga RX0 • Autoconexão</span>
+          </div>
+          <div class="table-scroll" style="max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Unidade Com.</th>
+                  <th style="text-align:right;">Total OS</th>
+                  <th style="text-align:right; color:#34D399;">Cortes OR</th>
+                  <th style="text-align:right; color:#F87171;">Cortes OP</th>
+                  <th style="text-align:right; color:#F87171;">Dívida Retida OP</th>
+                  <th style="text-align:right;">Relig. 2026</th>
+                  <th style="text-align:right; color:#A78BFA;" title="Religações executadas em 2026 sem taxa RX0 faturada">Fuga s/ RX0</th>
+                  <th style="text-align:right; color:#FBBF24;" title="Cortados OR sem religação e 0 ECV pagos">Autoconexão</th>
+                </tr>
+              </thead>
+              <tbody id="os5-tbody-auditoria-uc"></tbody>
+              <tfoot id="os5-tfoot-auditoria-uc"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUADRO 2: MATRIZ DE RETORNO DE TESOURARIA POR SEGMENTO DE CONSUMIDOR E ESTADO DA OS -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>💰</span> Retorno de Tesouraria Pós-Corte (7d e 30d) por Estado da OS e Tipo de Consumidor (Quem Cortar Primeiro)
+          </div>
+          <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);">
+            <strong>OR</strong> = Corte Físico Executado • <strong>OA</strong> = Pagou no Pré-Aviso antes do corte • <strong>OP</strong> = Corte Pendente (Perda de Conversão!)
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:320px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Estado da Ordem de Corte</th>
+                <th>Segmento &amp; Escalão Tarifário</th>
+                <th style="text-align:right;">Qtd. OS Corte</th>
+                <th style="text-align:right;">% Conversão Caixa (30d / 7d)</th>
+                <th style="text-align:right;" title="Tempo médio entre a OS de corte e o pagamento em caixa">Velocidade Caixa</th>
+                <th style="text-align:right;">Ticket Médio Recuperado</th>
+                <th style="text-align:right; color:#60A5FA;">Arrecadado em 7 Dias</th>
+                <th style="text-align:right; color:#34D399;">Arrecadado em 30 Dias</th>
+                <th style="text-align:right; color:#F87171;">Dívida Exigível Atual</th>
+              </tr>
+            </thead>
+            <tbody id="os5-tbody-tesouraria"></tbody>
+            <tfoot id="os5-tfoot-tesouraria"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- QUADRO 3: CALENDÁRIO PRESCRITIVO "QUANDO CORTAR" (DIA DA SEMANA + JANELA DO MÊS) -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+        <div class="table-container" style="padding:14px 16px;">
+          <div class="panel-title" style="margin-bottom:10px;">
+            <span>📅</span> Quando Cortar na Semana — Conversão em 7 Dias por Dia da Semana (Cortes Realizados OR)
+          </div>
+          <div class="table-scroll" style="max-height:260px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dia da Semana</th>
+                  <th style="text-align:right;">Cortes OR</th>
+                  <th style="text-align:right;">% Pagam (7d)</th>
+                  <th style="text-align:right;">Velocidade</th>
+                  <th style="text-align:right;">Ticket Médio</th>
+                  <th style="text-align:right; color:#34D399;">Caixa 7d (ECV)</th>
+                  <th>Regra Tática de Terreno</th>
+                </tr>
+              </thead>
+              <tbody id="os5-tbody-semana"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-container" style="padding:14px 16px;">
+          <div class="panel-title" style="margin-bottom:10px;">
+            <span>🗓️</span> Quando Cortar no Mês — Conversão em 15 Dias por Janela Mensal de Liquidez (Cortes Realizados OR)
+          </div>
+          <div class="table-scroll" style="max-height:260px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Janela do Mês</th>
+                  <th style="text-align:right;">Cortes OR</th>
+                  <th style="text-align:right;">% Pagam (15d)</th>
+                  <th style="text-align:right;">Velocidade</th>
+                  <th style="text-align:right;">Ticket Médio</th>
+                  <th style="text-align:right; color:#34D399;">Caixa 15d (ECV)</th>
+                  <th>Segmento Prioritário</th>
+                </tr>
+              </thead>
+              <tbody id="os5-tbody-mes"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUADRO 5: CENTRAL DE AÇÃO OPERACIONAL & EXPORTAÇÃO PARA PORTAL ELECTRA -->
+      <div id="os5-quadro-filas" class="table-container" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="panel-title">
+              <span>🎯</span> Listas Operacionais Acionáveis (Clicar no CIL para Dossiê • Exportar para Portal Electra)
+            </div>
+            <span id="os5-fila-count" class="badge" style="background:rgba(52,211,153,0.14); color:#34D399; border:1px solid rgba(52,211,153,0.35); font-family:var(--font-mono);">--</span>
+          </div>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            <input type="text" id="os5-busca-fila" class="input-ctrl mono" placeholder="Filtrar CIL, Nome, PT..." oninput="renderizarFilaAcaoOS5()" style="min-width:180px;" />
+            <button class="btn" onclick="exportarFilaAtivaOS5CSV()" style="background:rgba(52,211,153,0.16); color:#34D399; border-color:rgba(52,211,153,0.45); font-weight:700;">
+              ⬇ Exportar Lista Ativa p/ Portal Electra (CSV)
+            </button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button id="os5-btn-fila-ev_op" class="btn" style="background:rgba(96,165,250,0.22); border-color:#60A5FA; color:#60A5FA; font-weight:700;" onclick="selecionarFilaAcaoOS5('ev_op')">
+            1. 🎯 Top 250 Cortes Pendentes (OP) por Retorno Esperado de Caixa (EV 30d)
+          </button>
+          <button id="os5-btn-fila-fuga_rx0" class="btn" onclick="selecionarFilaAcaoOS5('fuga_rx0')">
+            2. 🔌 Top 250 Religações Realizadas (OR) em 2026 SEM Taxa RX0 Faturada
+          </button>
+          <button id="os5-btn-fila-autoconexao" class="btn" onclick="selecionarFilaAcaoOS5('autoconexao')">
+            3. 🚨 Top 250 Suspeitos de Autoconexão Clandestina Pós-Corte (1ª Revisão)
+          </button>
+        </div>
+        <div class="table-scroll" style="max-height:360px;">
+          <table>
+            <thead id="os5-thead-fila"></thead>
+            <tbody id="os5-tbody-fila"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- FIM MÓDULO 5 -->
+
+    <div id="modulo-em-atualizacao" class="module-pane hidden">
+      <div class="under-update-box">
+        <div class="under-update-icon" id="mod-upd-icon">🚧</div>
+        <span class="brand-tag" style="font-size:11.5px; padding:4px 10px;">EM ATUALIZAÇÃO</span>
+        <h2 style="font-family:var(--font-display); font-size:22px; color:var(--text-primary);" id="mod-upd-titulo">
+          Módulo em Atualização
+        </h2>
+        <p style="max-width:560px; color:var(--text-secondary); font-size:13.5px; line-height:1.6;" id="mod-upd-desc">
+          Este módulo encontra-se atualmente em fase de implementação e será ativado nas próximas atualizações do Projeto Santiago (EDEC).
+        </p>
+        <button class="btn btn-amber" style="margin-top:8px;" onclick="selecionarModulo('mod1')">
+          ◀ Voltar para 1. Triagem &amp; Contratos
+        </button>
+      </div>
+    </div>
+
+      <!-- TABLEAU PUBLIC STATUS & ACTION TOOLBAR -->
+    <footer class="tableau-footer-strip">
+      <div class="tableau-footer-left">
+        <span class="tableau-badge-mark">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="vertical-align:middle;margin-right:4px;">
+            <rect x="7" y="1" width="2" height="14" fill="#4E79A7" rx="0.5"/>
+            <rect x="1" y="7" width="14" height="2" fill="#F28E2B" rx="0.5"/>
+            <rect x="4" y="4" width="2" height="8" fill="#E15759" rx="0.5"/>
+            <rect x="10" y="4" width="2" height="8" fill="#59A14F" rx="0.5"/>
+          </svg>
+          Tableau Public™ Standard
+        </span>
+        <span>•</span>
+        <span>EDEC Painel Analítico Comercial — Santiago</span>
+        <span>•</span>
+        <span>Sincronização em Tempo Real</span>
+      </div>
+      <div class="tableau-footer-right">
+        <button class="tableau-footer-btn" onclick="resetarTodosFiltros()" title="Reverter todos os filtros ativos">
+          ↺ Reverter Filtros
+        </button>
+        <button class="tableau-footer-btn" onclick="exportarCSVFiltrado()" title="Exportar dados do filtro ativo">
+          ⬇ Baixar Dados
+        </button>
+        <button class="tableau-footer-btn" onclick="window.print()" title="Imprimir ou gerar PDF">
+          🖨️ Imprimir
+        </button>
+        <button class="tableau-footer-btn" onclick="alternarTelaCheia()" title="Alternar tela cheia">
+          ⛶ Tela Cheia
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  
+  <!-- MODAL DE IMPRESSÃO: ORDEM DE SERVIÇO DE PIQUETE (FOLHA DE CAMPO) -->
+  <div id="modal-ordem-piquete" class="drawer-backdrop" style="align-items:center; justify-content:center;">
+    <div style="background:#0F172A; border:1px solid var(--border-bright); border-radius:8px; width:920px; max-width:95vw; max-height:90vh; overflow-y:auto; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.8); color:var(--text-primary);" class="ordem-folha-print">
+      
+      <!-- Cabeçalho Oficial -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #334155; padding-bottom:14px; margin-bottom:16px;">
+        <div>
+          <div style="font-family:var(--font-display); font-size:18px; font-weight:800; color:#FBBF24;">
+            EDEC - EMPRESA DE DISTRIBUIÇÃO DE ELETRICIDADE DE CABO VERDE
+          </div>
+          <div style="font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--text-primary); margin-top:2px;">
+            ORDEM DE SERVIÇO DE PIQUETE: CORTE, COBRANÇA &amp; FISCALIZAÇÃO NO TERRENO
+          </div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-top:4px;" id="print-os-meta">
+            ILHA DE SANTIAGO • POSTO DE TRANSFORMAÇÃO: <strong>Tirachapeu</strong> • EMISSÃO: 28/10/2026
+          </div>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px;">
+          <button class="btn btn-amber" onclick="window.print()">🖨️ Imprimir Ordem de Piquete</button>
+          <button class="btn" onclick="fecharModalOrdemPiquete()">✕ Fechar</button>
+        </div>
+      </div>
+
+      <!-- Dados de Operação -->
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; background:rgba(30,41,59,0.5); padding:10px 14px; border-radius:4px; margin-bottom:16px; font-family:var(--font-mono); font-size:11px;">
+        <div><strong>Brigada:</strong> ________________</div>
+        <div><strong>Viatura:</strong> ________________</div>
+        <div><strong>Data Saída:</strong> ___/___/2026</div>
+        <div><strong>Supervisor:</strong> _______________</div>
+      </div>
+
+      <!-- Tabela de Campo -->
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:11px; font-family:var(--font-mono);">
+          <thead>
+            <tr style="background:#1E293B; border-bottom:1px solid #475569; text-align:left;">
+              <th style="padding:6px;">CIL</th>
+              <th style="padding:6px;">CONTADOR</th>
+              <th style="padding:6px;">CLIENTE</th>
+              <th style="padding:6px;">MORADA / REF.</th>
+              <th style="padding:6px; text-align:right;">DÍVIDA</th>
+              <th style="padding:6px; text-align:center;">FAT.</th>
+              <th style="padding:6px; text-align:center;">RESULTADO DE CAMPO</th>
+              <th style="padding:6px;">RUBRICA TÉCNICO</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-tabela-ordem-piquete">
+            <!-- Inserido dinamicamente via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Rodapé de Assinaturas -->
+      <div style="margin-top:24px; padding-top:16px; border-top:1px dashed #475569; display:grid; grid-template-columns: 1fr 1fr 1fr; gap:20px; font-family:var(--font-mono); font-size:11px; text-align:center;">
+        <div>________________________________<br>Técnico Encarregado de Campo</div>
+        <div>________________________________<br>Técnico de Fiscalização / Medição</div>
+        <div>________________________________<br>Direção Comercial / Validação</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- SLIDE-OVER TECHNICAL DOSSIER DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="if(event.target===this) fecharDossie()">
+    <aside class="dossier-drawer">
+      <div class="drawer-header">
+        <div>
+          <span class="brand-tag" id="d-badge-uc">UNIDADE</span>
+          <h2 style="font-family:var(--font-display); font-size:19px; margin-top:6px;" id="d-nome">--</h2>
+          <p style="font-family:var(--font-mono); font-size:12px; color:var(--accent-cyan); margin-top:2px;" id="d-sub">--</p>
+        </div>
+        <button class="btn" onclick="fecharDossie()">✕ Fechar</button>
+      </div>
+      <div class="drawer-body" id="drawer-content"></div>
+    </aside>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/gold.js"></script>
+  <script src="js/contratos.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/prepago.js"></script>
+  <script src="js/ordens_servico.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/divida.js"></script>
+</body>
+</html>
