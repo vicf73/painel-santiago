@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TABELA STORY EXECUTIVO - EDEC Região Sul</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('santiago_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="config_santiago.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+    <style>
+        /* =========================================================
+           TABLEAU PUBLIC EXECUTIVE STORY DESIGN SYSTEM
+           Light-first analytical canvas + Dark Mode Enterprise
+           ========================================================= */
+        :root {
+            --tableau-blue: #4E79A7;
+            --tableau-blue-dark: #2B5C8F;
+            --tableau-orange: #F28E2B;
+            --tableau-red: #E15759;
+            --tableau-teal: #76B7B2;
+            --tableau-green: #59A14F;
+            --tableau-yellow: #EDC948;
+            --tableau-purple: #B07AA1;
+            --tableau-pink: #FF9DA7;
+            --tableau-brown: #9C755F;
+            --tableau-grey: #BAB0AC;
+
+            --bg-canvas: #F4F6F9;
+            --bg-topbar: #FFFFFF;
+            --bg-storybar: #EBEEF3;
+            --bg-card: #FFFFFF;
+            --bg-card-alt: #F8FAFC;
+            --bg-hover: #F1F5F9;
+
+            --text-primary: #1E293B;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+
+            --border-subtle: #E2E8F0;
+            --border-strong: #CBD5E1;
+
+            --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-elevated: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+
+            --accent-blue: #4E79A7;
+            --accent-orange: #D97706;
+            --accent-red: #DC2626;
+            --accent-green: #16A34A;
+            --accent-teal: #0D9488;
+            --accent-purple: #7C3AED;
+        }
+
+        html[data-theme="dark"] {
+            --bg-canvas: #0B1120;
+            --bg-topbar: #0F172A;
+            --bg-storybar: #131C31;
+            --bg-card: #1E293B;
+            --bg-card-alt: #162032;
+            --bg-hover: #26334D;
+
+            --text-primary: #F8FAFC;
+            --text-secondary: #CBD5E1;
+            --text-muted: #94A3B8;
+
+            --border-subtle: #334155;
+            --border-strong: #475569;
+
+            --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35);
+            --shadow-elevated: 0 12px 30px rgba(0, 0, 0, 0.5);
+
+            --accent-blue: #60A5FA;
+            --accent-orange: #FBBF24;
+            --accent-red: #F87171;
+            --accent-green: #4ADE80;
+            --accent-teal: #2DD4BF;
+            --accent-purple: #C084FC;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* =========================================================
+           TABLEAU TOPBAR & STORY POINTS NAVIGATION
+           ========================================================= */
+        .tableau-topbar {
+            background: var(--bg-topbar);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 0 24px;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+
+        .tb-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tb-logo-cross {
+            display: grid;
+            grid-template-columns: repeat(2, 8px);
+            grid-template-rows: repeat(2, 8px);
+            gap: 2px;
+            padding: 4px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+        }
+        .tb-logo-cross span:nth-child(1) { background: var(--tableau-orange); border-radius: 1px; }
+        .tb-logo-cross span:nth-child(2) { background: var(--tableau-blue); border-radius: 1px; }
+        .tb-logo-cross span:nth-child(3) { background: var(--tableau-red); border-radius: 1px; }
+        .tb-logo-cross span:nth-child(4) { background: var(--tableau-green); border-radius: 1px; }
+
+        .tb-title-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tb-workbook-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--tableau-blue);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tb-workbook-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .tb-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tb-sync-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: rgba(89, 161, 79, 0.12);
+            color: var(--accent-green);
+            border: 1px solid rgba(89, 161, 79, 0.3);
+        }
+
+        .tb-filter-group {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-strong);
+            border-radius: 5px;
+            padding: 2px 8px;
+            gap: 6px;
+        }
+
+        .tb-filter-group label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+        }
+
+        .tb-select {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 2px;
+            cursor: pointer;
+            outline: none;
+        }
+        .tb-select option {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .tb-btn {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .tb-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--tableau-blue);
+        }
+
+        .tb-btn-primary {
+            background: var(--tableau-blue);
+            color: #FFFFFF;
+            border-color: var(--tableau-blue-dark);
+        }
+
+        .tb-btn-primary:hover {
+            background: var(--tableau-blue-dark);
+            color: #FFFFFF;
+        }
+
+        /* =========================================================
+           TABLEAU STORY POINTS BAR (TABS)
+           ========================================================= */
+        .tableau-storybar {
+            background: var(--bg-storybar);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 6px 24px 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            overflow-x: auto;
+        }
+
+        .story-points-list {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            overflow-x: auto;
+        }
+
+        .story-point-tab {
+            background: rgba(148, 163, 184, 0.12);
+            border: 1px solid var(--border-subtle);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            padding: 7px 14px;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .story-point-tab:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .story-point-tab.active {
+            background: var(--bg-canvas);
+            color: var(--tableau-blue);
+            font-weight: 700;
+            border-top: 3px solid var(--tableau-blue);
+            padding-top: 5px;
+        }
+
+        .story-point-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            background: rgba(78, 121, 167, 0.14);
+            color: var(--tableau-blue);
+        }
+
+        .story-point-tab.active .story-point-num {
+            background: var(--tableau-blue);
+            color: #FFFFFF;
+        }
+
+        .story-nav-arrows {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding-bottom: 6px;
+        }
+
+        .story-counter {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 0 8px;
+        }
+
+        /* =========================================================
+           SLIDE CONTAINER & WORKSHEET LAYOUT
+           ========================================================= */
+        .slides-viewport {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 20px 28px 28px 28px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            animation: fadeSlide 0.22s ease-out;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Story Navigator Caption Box (Tableau Story Header) */
+        .slide-header-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--tableau-blue);
+            border-radius: 6px;
+            padding: 14px 20px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .slide-kicker {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--tableau-blue);
+            margin-bottom: 3px;
+        }
+
+        .slide-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .slide-subtitle {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .slide-scope-badge {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            padding: 8px 14px;
+            text-align: right;
+        }
+
+        .slide-scope-badge .lbl {
+            font-size: 0.64rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .slide-scope-badge .val {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--tableau-blue);
+        }
+
+        /* =========================================================
+           TABLEAU BANs (BIG ASS NUMBERS) & WORKSHEETS
+           ========================================================= */
+        .kpi-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .kpi-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .kpi-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .tb-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-top: 3px solid var(--tableau-blue);
+            border-radius: 6px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .tb-card:hover {
+            box-shadow: var(--shadow-elevated);
+        }
+
+        .tb-card.b-red { border-top-color: var(--tableau-red); }
+        .tb-card.b-orange { border-top-color: var(--tableau-orange); }
+        .tb-card.b-green { border-top-color: var(--tableau-green); }
+        .tb-card.b-teal { border-top-color: var(--tableau-teal); }
+        .tb-card.b-purple { border-top-color: var(--tableau-purple); }
+
+        .ban-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .ban-label {
+            font-size: 0.71rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .ban-tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .tag-red { background: rgba(225, 87, 89, 0.14); color: var(--accent-red); }
+        .tag-orange { background: rgba(242, 142, 43, 0.15); color: var(--accent-orange); }
+        .tag-green { background: rgba(89, 161, 79, 0.14); color: var(--accent-green); }
+        .tag-blue { background: rgba(78, 121, 167, 0.14); color: var(--accent-blue); }
+        .tag-purple { background: rgba(176, 122, 161, 0.15); color: var(--accent-purple); }
+
+        .ban-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            margin: 2px 0 8px 0;
+        }
+
+        .ban-value.c-red { color: var(--accent-red); }
+        .ban-value.c-orange { color: var(--accent-orange); }
+        .ban-value.c-green { color: var(--accent-green); }
+        .ban-value.c-blue { color: var(--accent-blue); }
+        .ban-value.c-purple { color: var(--accent-purple); }
+
+        .ban-sub {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .ban-progress {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-storybar);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .ban-progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+
+        /* =========================================================
+           WORKSHEET PANELS & HORIZONTAL BAR CHARTS
+           ========================================================= */
+        .worksheet-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .worksheet-title span.meta {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: none;
+            color: var(--text-muted);
+        }
+
+        .tb-bar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tb-bar-row {
+            display: grid;
+            grid-template-columns: 165px 1fr 115px;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.79rem;
+        }
+
+        .tb-bar-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tb-bar-track {
+            width: 100%;
+            height: 18px;
+            background: var(--bg-storybar);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .tb-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+
+        .tb-bar-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-align: right;
+            color: var(--text-primary);
+        }
+
+        /* =========================================================
+           COVER SLIDE (SLIDE 1)
+           ========================================================= */
+        .cover-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-top: 5px solid var(--tableau-blue);
+            border-radius: 8px;
+            padding: 36px 40px;
+            box-shadow: var(--shadow-elevated);
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 32px;
+            align-items: center;
+        }
+
+        .cover-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            background: rgba(78, 121, 167, 0.12);
+            color: var(--tableau-blue);
+            border: 1px solid rgba(78, 121, 167, 0.3);
+            border-radius: 4px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+        }
+
+        .cover-title {
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+        }
+
+        .cover-title span {
+            color: var(--tableau-blue);
+        }
+
+        .cover-lead {
+            font-size: 0.98rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .cover-Island-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .island-pill {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-strong);
+            border-radius: 5px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            min-width: 125px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .island-pill:hover, .island-pill.active {
+            border-color: var(--tableau-blue);
+            background: rgba(78, 121, 167, 0.08);
+        }
+
+        .island-pill .i-name {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .island-pill .i-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+
+        .cover-summary-panel {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .cover-stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border-subtle);
+        }
+
+        .cover-stat-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        /* =========================================================
+           ACTION PLAN & TABLEAU DATA TABLE
+           ========================================================= */
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-row {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--tableau-blue);
+            border-radius: 6px;
+            padding: 12px 16px;
+            display: grid;
+            grid-template-columns: 36px 1fr 230px;
+            gap: 14px;
+            align-items: center;
+            box-shadow: var(--shadow-card);
+        }
+
+        .action-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background: rgba(78, 121, 167, 0.14);
+            color: var(--tableau-blue);
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-body h4 {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .action-body p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .action-impact {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-strong);
+            border-radius: 5px;
+            padding: 8px 12px;
+            text-align: right;
+        }
+
+        .action-impact .lbl {
+            font-size: 0.63rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .action-impact .val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--accent-green);
+        }
+
+        .tb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        .tb-table th {
+            background: var(--bg-storybar);
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-strong);
+        }
+
+        .tb-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+        }
+
+        .tb-table tr:hover td {
+            background: var(--bg-hover);
+        }
+
+        .tb-table tr.total-row td {
+            background: rgba(89, 161, 79, 0.1);
+            font-weight: 800;
+            border-top: 2px solid var(--tableau-green);
+            border-bottom: none;
+            font-size: 0.9rem;
+        }
+
+        /* =========================================================
+           TABLEAU PUBLIC FOOTER STRIP
+           ========================================================= */
+        .tableau-footer {
+            background: var(--bg-topbar);
+            border-top: 1px solid var(--border-subtle);
+            padding: 8px 24px;
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .tf-left, .tf-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        @media (max-width: 1150px) {
+            .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .kpi-grid-3 { grid-template-columns: 1fr; }
+            .kpi-grid-2 { grid-template-columns: 1fr; }
+            .cover-hero { grid-template-columns: 1fr; padding: 24px; }
+            .action-row { grid-template-columns: 36px 1fr; }
+            .action-impact { grid-column: 1 / -1; text-align: left; }
+        }
+
+        /* Modo de preparação para Impressão / Exportação PDF */
+        body.printing-all-slides,
+        body.printing-all-slides .slides-viewport {
+            display: block !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+        }
+        body.printing-all-slides .slide {
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            animation: none !important;
+            transform: none !important;
+            margin-bottom: 24px !important;
+            page-break-after: always !important;
+            break-after: page !important;
+        }
+        body.printing-all-slides .slide:last-of-type {
+            page-break-after: auto !important;
+            break-after: auto !important;
+            margin-bottom: 0 !important;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
+        @media print {
+            :root,
+            html,
+            html[data-theme="dark"],
+            body {
+                --bg-canvas: #FFFFFF !important;
+                --bg-topbar: #FFFFFF !important;
+                --bg-storybar: #F1F5F9 !important;
+                --bg-card: #FFFFFF !important;
+                --bg-card-alt: #F8FAFC !important;
+                --text-primary: #0F172A !important;
+                --text-secondary: #334155 !important;
+                --text-muted: #475569 !important;
+                --border-subtle: #CBD5E1 !important;
+                --border-strong: #94A3B8 !important;
+                --accent-blue: #2B5C8F !important;
+                --accent-orange: #D97706 !important;
+                --accent-red: #DC2626 !important;
+                --accent-green: #15803D !important;
+                --accent-teal: #0F766E !important;
+                --accent-purple: #6D28D9 !important;
+                background: #FFFFFF !important;
+                color: #0F172A !important;
+                display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .tableau-topbar,
+            .tableau-storybar,
+            .tableau-footer {
+                display: none !important;
+            }
+
+            .slides-viewport {
+                display: block !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            .slide,
+            .slide.active {
+                display: block !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                animation: none !important;
+                transform: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                margin: 0 !important;
+                padding: 4px 0 !important;
+            }
+
+            .slide:last-of-type {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+
+            .slide > * {
+                margin-bottom: 12px !important;
+            }
+
+            .slide > *:last-child {
+                margin-bottom: 0 !important;
+            }
+
+            .kpi-grid-4 {
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 10px !important;
+            }
+
+            .kpi-grid-3 {
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 10px !important;
+            }
+
+            .kpi-grid-2 {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 12px !important;
+            }
+
+            .cover-hero {
+                grid-template-columns: 1.3fr 1fr !important;
+                padding: 22px 26px !important;
+                gap: 20px !important;
+                box-shadow: none !important;
+            }
+
+            .tb-card,
+            .slide-header-box,
+            .action-row {
+                box-shadow: none !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+        }
+
+        /* Ecrã de Login Partilhado (Etapa 1) */
+        body.auth-locked .tableau-topbar,
+        body.auth-locked .tableau-storybar,
+        body.auth-locked .story-stage,
+        body.auth-locked .tableau-footer {
+            filter: blur(10px);
+            pointer-events: none;
+            user-select: none;
+        }
+        .ca-auth-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: radial-gradient(circle at 20% 20%, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.98));
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .ca-auth-overlay.hidden { display: none !important; }
+        .ca-auth-card {
+            width: 100%;
+            max-width: 410px;
+            background: #0F172A;
+            border: 1px solid rgba(78, 121, 167, 0.45);
+            border-top: 4px solid #4E79A7;
+            border-radius: 12px;
+            padding: 26px;
+            color: #F8FAFC;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+        }
+
+    </style>
+</head>
+<body class="auth-locked">
+    <div id="ca-auth-gate" class="ca-auth-overlay">
+        <div class="ca-auth-card">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                <div style="width:40px; height:40px; border-radius:9px; background:#4E79A7; display:flex; align-items:center; justify-content:center; font-size:19px;">🔐</div>
+                <div>
+                    <div style="font-size:16px; font-weight:800;">TABELA STORY EXECUTIVO</div>
+                    <div style="font-size:11px; color:#94A3B8; font-family:var(--font-mono);">Autenticação Obrigatória • EDEC Região Sul</div>
+                </div>
+            </div>
+            <form onsubmit="submeterLoginStory(event)">
+                <div style="margin-bottom:12px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:#CBD5E1; margin-bottom:5px; text-transform:uppercase;">Email Institucional</label>
+                    <input type="email" id="ca-login-email" required style="width:100%; padding:9px 11px; border-radius:6px; border:1px solid #334155; background:#1E293B; color:#F8FAFC; font-size:13px;" placeholder="exemplo@edec.cv" />
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:#CBD5E1; margin-bottom:5px; text-transform:uppercase;">Palavra-passe</label>
+                    <input type="password" id="ca-login-pwd" required style="width:100%; padding:9px 11px; border-radius:6px; border:1px solid #334155; background:#1E293B; color:#F8FAFC; font-size:13px;" placeholder="••••••••••••" />
+                </div>
+                <button type="submit" id="ca-btn-login" style="width:100%; padding:10px; border:none; border-radius:6px; background:#4E79A7; color:#fff; font-weight:700; cursor:pointer;">Aceder ao Story Executivo ➔</button>
+                <div id="ca-login-err" style="display:none; margin-top:10px; padding:8px 10px; border-radius:6px; background:rgba(225,87,89,0.18); border:1px solid rgba(225,87,89,0.4); color:#FCA5A5; font-size:12px;"></div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         TABLEAU PUBLIC TOPBAR
+         ========================================================= -->
+    <header class="tableau-topbar">
+        <div class="tb-brand">
+            <div class="tb-logo-cross" title="Tableau Executive Story">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="tb-title-group">
+                <div class="tb-workbook-label">
+                    <span>TABELA STORY EXECUTIVO</span>
+                    <span>•</span>
+                    <span>EDEC REGIÃO SUL</span>
+                </div>
+                <div class="tb-workbook-title">Diagnóstico de Dívida, Concentração Pareto & Plano Diretor de Recuperação (Região Sul)</div>
+            </div>
+        </div>
+
+        <div class="tb-controls">
+            <div class="tb-sync-pill" id="liveSyncBadge" title="Conectado ao motor RPC get_resumo_santiago">
+                <span>●</span>
+                <span id="liveSyncText">Sincronizando Supabase...</span>
+            </div>
+
+            <div class="tb-filter-group" title="Filtrar toda a apresentação por Ilha em tempo real">
+                <label for="selectIlhaCA">Âmbito:</label>
+                <select id="selectIlhaCA" class="tb-select" onchange="mudarAmbitoIlha(this.value)">
+                    <option value="">Região Sul (4 Ilhas)</option>
+                    <option value="SANTIAGO">Ilha de Santiago</option>
+                    <option value="FOGO">Ilha do Fogo</option>
+                    <option value="MAIO">Ilha do Maio</option>
+                    <option value="BRAVA">Ilha da Brava</option>
+                </select>
+            </div>
+
+            <button class="tb-btn" onclick="alternarTemaCA()" id="btnThemeToggle" title="Alternar modo Claro / Escuro">
+                <span id="themeIcon">🌙</span>
+                <span id="themeLabel">Modo Escuro</span>
+            </button>
+
+            <button class="tb-btn" onclick="imprimirApresentacaoCA()" title="Exportar ou Imprimir todos os slides em PDF">
+                🖨️ PDF
+            </button>
+
+            <button class="tb-btn" onclick="toggleFullScreen()" title="Ecrã Inteiro (Tecla F)">
+                ⛶ Ecrã Inteiro
+            </button>
+
+            <span class="tb-btn" id="ca-user-badge" style="display:none; pointer-events:none; font-weight:700;"></span>
+            <a href="painel_santiago.html" class="tb-btn tb-btn-primary" title="Voltar ao Painel Operacional SCADA">
+                📊 Abrir Painel SCADA
+            </a>
+            <button class="tb-btn" id="ca-btn-logout" onclick="sairStoryExecutivo()" style="display:none;" title="Terminar Sessão">
+                🚪 Sair
+            </button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         TABLEAU STORY POINTS NAVIGATION BAR
+         ========================================================= -->
+    <nav class="tableau-storybar">
+        <div class="story-points-list" id="storyPointsBar">
+            <button class="story-point-tab active" onclick="goToSlide(0)">
+                <span class="story-point-num">1</span> Capa & Escopo Regional
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(1)">
+                <span class="story-point-num">2</span> Raio-X & 8 KPIs Críticos
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(2)">
+                <span class="story-point-num">3</span> Concentração Pareto & Água AdS
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(3)">
+                <span class="story-point-num">4</span> 4 Vulnerabilidades Estruturais
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(4)">
+                <span class="story-point-num">5</span> Plano de Choque (5 Eixos)
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(5)">
+                <span class="story-point-num">6</span> Retorno Financeiro (12M)
+            </button>
+            <button class="story-point-tab" onclick="goToSlide(6)">
+                <span class="story-point-num">7</span> Deliberações Executivas
+            </button>
+        </div>
+
+        <div class="story-nav-arrows">
+            <button class="tb-btn" onclick="changeSlide(-1)" title="Slide Anterior (Seta Esquerda)">◀ Anterior</button>
+            <span class="story-counter mono" id="slideCounter">1 / 7</span>
+            <button class="tb-btn tb-btn-primary" onclick="changeSlide(1)" title="Próximo Slide (Seta Direita / Espaço)">Próximo ▶</button>
+        </div>
+    </nav>
+
+    <!-- =========================================================
+         SLIDES VIEWPORT
+         ========================================================= -->
+    <main class="slides-viewport">
+
+        <!-- =====================================================
+             SLIDE 1: CAPA EXECUTIVA & ESCOPO REGIÃO SUL
+             ===================================================== -->
+        <section class="slide active">
+            <div class="cover-hero">
+                <div>
+                    <div class="cover-badge">
+                        <span>🏛️ DOCUMENTO DE DELIBERAÇÃO EXECUTIVA — CA EDEC</span>
+                    </div>
+                    <h1 class="cover-title">
+                        Diagnóstico de Dívida, Concentração Pareto & <span>Plano Diretor de Recuperação</span>
+                    </h1>
+                    <p class="cover-lead">
+                        Análise consolidada ao vivo da carteira comercial da <strong>Região Sul (<span id="ca-scope-label-inline">4 Ilhas: Santiago, Fogo, Maio e Brava</span>)</strong>, integrando a evolução societária sem mistura entre ficheiros (<strong>70 ELECTRA SARL ➔ 07 ELECTRA Sul ➔ 17 EDEC SA</strong>), a segregação entre <strong>Dívida Exigível ≤ 5 anos (6,72 B / 49,6%) e Dívida Prescrita &gt; 5 anos (6,83 B / 50,4%)</strong>, <strong>Contas em Baixa por Dívida (3,88 B / 28,7%)</strong>, a discriminação de <strong>Eletricidade (8,10 B), AdS (4,10 B) e Restantes Clientes de Água AG (1,34 B)</strong>, e a alocação por <strong>CIL + ID_CLIENTE (1,12 B em ex-titulares, 95,9% prescrita + 34,5 M isolados no CIL 99999999)</strong>.
+                    </p>
+
+                    <div class="cover-Island-pills" id="islandBreakdownPills">
+                        <div class="island-pill active" onclick="selecionarIlhaRapida('')">
+                            <span class="i-name">🌍 Região Sul (Total)</span>
+                            <span class="i-val" id="pill-total-val">13,55 B ECV</span>
+                        </div>
+                        <div class="island-pill" onclick="selecionarIlhaRapida('SANTIAGO')">
+                            <span class="i-name">🏝️ Santiago (93,4%)</span>
+                            <span class="i-val" id="pill-santiago-val">12,65 B ECV</span>
+                        </div>
+                        <div class="island-pill" onclick="selecionarIlhaRapida('FOGO')">
+                            <span class="i-name">🌋 Fogo (4,5%)</span>
+                            <span class="i-val" id="pill-fogo-val">612,0 M ECV</span>
+                        </div>
+                        <div class="island-pill" onclick="selecionarIlhaRapida('MAIO')">
+                            <span class="i-name">🏖️ Maio (1,2%)</span>
+                            <span class="i-val" id="pill-maio-val">158,1 M ECV</span>
+                        </div>
+                        <div class="island-pill" onclick="selecionarIlhaRapida('BRAVA')">
+                            <span class="i-name">🌺 Brava (0,9%)</span>
+                            <span class="i-val" id="pill-brava-val">125,9 M ECV</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="tb-btn tb-btn-primary" style="padding:10px 18px; font-size:0.84rem;" onclick="goToSlide(1)">
+                            Iniciar Apresentação Executiva ▶
+                        </button>
+                        <button class="tb-btn" style="padding:10px 16px; font-size:0.84rem;" onclick="goToSlide(2)">
+                            🎯 Ver Segregação AdS vs Água AG & Titularidade CIL
+                        </button>
+                        <button class="tb-btn" style="padding:10px 16px; font-size:0.84rem;" onclick="goToSlide(5)">
+                            💰 Ver Impacto Financeiro (+2,30 B ECV)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cover-summary-panel">
+                    <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--tableau-blue);">
+                        📌 SÍNTESE EXECUTIVA EM TEMPO REAL (<span id="ca-cover-scope">REGIÃO SUL</span>)
+                    </div>
+
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">Devedores Ativos (Contratos Principais 17 EDEC SA)</span>
+                        <strong class="mono" style="font-size:1.0rem; color:var(--text-primary);" id="ca-capa-contratos">103.524 contas</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">Stock Total de Dívida (Exigível: 6,72 B | Presc. &gt;5a: 6,83 B)</span>
+                        <strong class="mono" style="font-size:1.12rem; color:var(--accent-red);" id="ca-capa-divida">13,55 B ECV</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">⏳ Dívida Prescrita (&gt; 5 Anos) &amp; Baixa p/ Dívida (3,88 B)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-red);" id="ca-capa-prescrita">6,83 B ECV (50,4%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">💧 Conta Especial Água AdS (2 CILs • 3,81 B Exigível)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-purple);" id="ca-capa-ads">4,10 B ECV (30,3%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">🚰 Restantes Clientes Água AG (11.477 CILs • Legado 07/70)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-teal);" id="ca-capa-ag-outros">1,34 B ECV (9,9%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">👥 Outros Clientes CIL+ID (9.996 CILs • 95,9% Presc. + 99999999)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-orange);" id="ca-capa-outros-tit">1,12 B ECV (8,3%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">🏛️ Passivo Setor Público (Estado/Autarquias/EP)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-blue);" id="ca-capa-publico">2,88 B ECV (21,2%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">🎯 Concentração Pareto (&gt; 250k ECV)</span>
+                        <strong class="mono" style="font-size:0.98rem; color:var(--accent-orange);" id="ca-capa-pareto">11,49 B ECV (84,8%)</strong>
+                    </div>
+                    <div class="cover-stat-row">
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">Meta de Recuperação Direta (Horizonte 12 Meses)</span>
+                        <strong class="mono" style="font-size:1.1rem; color:var(--accent-green);" id="ca-capa-meta">+ 2,30 B ECV</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 2: RAIO-X GLOBAL & 8 BANs TABLEAU
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 02 • FOTOGRAFIA EXECUTIVA DA CARTEIRA</div>
+                    <h2 class="slide-title">Raio-X Consolidado: Os 8 Indicadores-Chave de Desempenho (BANs)</h2>
+                    <p class="slide-subtitle">Indicadores extraídos em tempo real da base unificada, discriminando AdS vs. Restantes Clientes de Água e Titular Atual vs. Outros Titulares no CIL.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">ÂMBITO ATIVO</div>
+                    <div class="val" id="scope-badge-s2">Região Sul (4 Ilhas)</div>
+                </div>
+            </div>
+
+            <div class="kpi-grid-4">
+                <!-- KPI 1 -->
+                <div class="tb-card b-red">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">1. Dívida Total Acumulada</span>
+                            <span class="ban-tag tag-red" id="ca-k1-faturas">2,81M faturas</span>
+                        </div>
+                        <div class="ban-value c-red" id="ca-k1-divida">13,55 B ECV</div>
+                        <div class="ban-sub">Distribuída por <strong id="ca-k1-clientes">103.524</strong> CILs devedores (Ticket médio: <strong id="ca-k1-ticket">130.871 ECV</strong> • <span id="ca-k1-tit-sub">Tit. Atual: 12,38 B | Antigos: 1,17 B</span>).</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" style="width:100%; background:var(--tableau-red);"></div></div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="tb-card b-orange">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">2. Dívida Crítica Estagnada (Cob=0)</span>
+                            <span class="ban-tag tag-orange" id="ca-k2-pct">85,8% do Total</span>
+                        </div>
+                        <div class="ban-value c-orange" id="ca-k2-sempag">11,62 B ECV</div>
+                        <div class="ban-sub">Concentrada em <strong id="ca-k2-cli-sempag">40.233</strong> devedores que <strong>não efetuaram qualquer pagamento</strong> em 2026.</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" id="ca-k2-bar" style="width:85.8%; background:var(--tableau-orange);"></div></div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="tb-card b-green">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">3. Cobrança Realizada 2026</span>
+                            <span class="ban-tag tag-green" id="ca-k3-taxa">15,8% Eficácia</span>
+                        </div>
+                        <div class="ban-value c-green" id="ca-k3-cobranca">2,54 B ECV</div>
+                        <div class="ban-sub">Arrecadada junto a <strong id="ca-k3-pagadores">63.291</strong> clientes em amortização ativa (<strong id="ca-k3-pct-pag">61,1%</strong> dos devedores).</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" id="ca-k3-bar" style="width:15.8%; background:var(--tableau-green);"></div></div>
+                </div>
+
+                <!-- KPI 4: CONCENTRAÇÃO TOP DEVEDORES PARETO -->
+                <div class="tb-card">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">4. Concentração Top Devedores</span>
+                            <span class="ban-tag tag-blue" id="ca-k4-pct">81,3% da Dívida</span>
+                        </div>
+                        <div class="ban-value c-blue" id="ca-k4-val">11,01 B ECV</div>
+                        <div class="ban-sub">Apenas <strong id="ca-k4-qtd">6.535</strong> contas (&gt;250k ECV, <strong id="ca-k4-pct-cli">6,3%</strong> da base) concentram mais de 4/5 de toda a dívida.</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" id="ca-k4-bar" style="width:81.3%; background:var(--tableau-blue);"></div></div>
+                </div>
+
+                <!-- KPI 5: SETOR PÚBLICO -->
+                <div class="tb-card b-teal">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">5. Passivo do Setor Público</span>
+                            <span class="ban-tag tag-blue" id="ca-k5-pct">21,2% da Dívida</span>
+                        </div>
+                        <div class="ban-value" style="color:var(--accent-teal);" id="ca-k5-val">2,88 B ECV</div>
+                        <div class="ban-sub">Retido em <strong id="ca-k5-qtd">2.038</strong> contratos de Autarquias (incl. 240,2M AG), Estado Central (incl. 24,2M AG) e Empresas Públicas.</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" id="ca-k5-bar" style="width:21.2%; background:var(--tableau-teal);"></div></div>
+                </div>
+
+                <!-- KPI 6: DISCRIMINAÇÃO ÁGUA (AdS vs RESTANTES CLIENTES AG) -->
+                <div class="tb-card b-purple">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">6. Água: AdS vs Restantes AG</span>
+                            <span class="ban-tag tag-purple" id="ca-k6-pct">30,3% AdS + 9,9% AG</span>
+                        </div>
+                        <div class="ban-value c-purple" id="ca-k6-val">4,10 B AdS</div>
+                        <div class="ban-sub"><strong id="ca-k6-qtd">2</strong> CILs AdS (<strong>4,10 B</strong>) + <strong id="ca-k6-ag-outros-qtd">11.477</strong> Clientes AG (<strong id="ca-k6-ag-outros-val">1,34 B</strong>) vs <strong id="ca-k6-el">8,10 B ECV</strong> em Energia.</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" id="ca-k6-bar" style="width:40.2%; background:var(--tableau-purple);"></div></div>
+                </div>
+
+                <!-- KPI 7: PNT & FRAUDE CF1 -->
+                <div class="tb-card b-red">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">7. Anomalias de Consumo & CF1</span>
+                            <span class="ban-tag tag-red" id="ca-k7-cf1">5.681 Autos CF1</span>
+                        </div>
+                        <div class="ban-value c-red" id="ca-k7-desvio">21.612</div>
+                        <div class="ban-sub">Contratos com alerta <code>Desv_Fat</code>; <strong id="ca-k7-div-cf1">108,6 M ECV</strong> em dívida CF1 (<strong id="ca-k7-mp">692</strong> processos no MP).</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" style="width:68%; background:var(--tableau-red);"></div></div>
+                </div>
+
+                <!-- KPI 8: OBSOLESCÊNCIA DE MEDIÇÃO -->
+                <div class="tb-card b-orange">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">8. Medição Obsoleta (&gt;20 Anos)</span>
+                            <span class="ban-tag tag-orange" id="ca-k8-risco">17.933 Risco Alto</span>
+                        </div>
+                        <div class="ban-value c-orange" id="ca-k8-antigos">15.018</div>
+                        <div class="ban-sub">Contadores com mais de 20 anos de fabrico + <strong id="ca-k8-semleit">13.238</strong> clientes sem leitura há &gt;5 meses.</div>
+                    </div>
+                    <div class="ban-progress"><div class="ban-progress-fill" style="width:55%; background:var(--tableau-orange);"></div></div>
+                </div>
+            </div>
+
+            <!-- COMPOSIÇÃO EXECUTIVA POR EMPRESA CREDORA + PRESCRIÇÃO (> 5 ANOS), DISCRIMINAÇÃO ÁGUA & ALOCAÇÃO CIL+ID -->
+            <div style="margin-top:12px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:6px; padding:12px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div style="font-weight:700; font-size:0.83rem; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
+                        <span>🏢</span> Evolução Societária Sem Mistura (70 SARL ➔ 07 ELECTRA Sul ➔ 17 EDEC SA), Prescrição (&gt;5 Anos) &amp; Alocação CIL + ID
+                    </div>
+                    <span style="font-family:var(--font-mono); font-size:0.71rem; color:var(--text-muted);">116.151 Contratos EDEC (17) Principais • 301.472 Registos Históricos</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
+                    <div style="background:var(--bg-card-alt); border-left:3px solid #60A5FA; border-radius:4px; padding:8px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.74rem; color:#60A5FA; font-weight:700;">🏢 17 - EDEC SA (ATUAL)</span>
+                            <span class="ban-tag" style="background:rgba(96,165,250,0.15); color:#60A5FA; font-size:0.68rem;" id="ca-emp-pct-17">11,3% (0% Presc.)</span>
+                        </div>
+                        <div style="font-size:1.02rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-emp-val-17">1,53 B ECV</div>
+                        <div style="font-size:0.71rem; color:var(--text-secondary);" id="ca-emp-sub-17">66.153 dev. (422.259 fat.) • Faturação &amp; Cobrança Atual</div>
+                    </div>
+                    <div style="background:var(--bg-card-alt); border-left:3px solid #FBBF24; border-radius:4px; padding:8px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.74rem; color:#FBBF24; font-weight:700;">⚡ 21 - ELECTRA SA (AdS)</span>
+                            <span class="ban-tag tag-orange" style="font-size:0.68rem;" id="ca-emp-pct-21">12,4% (0% Presc.)</span>
+                        </div>
+                        <div style="font-size:1.02rem; font-weight:800; color:#FBBF24; margin:2px 0;" id="ca-emp-val-21">1,67 B ECV</div>
+                        <div style="font-size:0.71rem; color:var(--text-secondary);" id="ca-emp-sub-21">1 devedor (46 fat.) • Conta Especial AdS (CIL 60220187)</div>
+                    </div>
+                    <div style="background:var(--bg-card-alt); border-left:3px solid #A78BFA; border-radius:4px; padding:8px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.74rem; color:#A78BFA; font-weight:700;">📍 07 - ELECTRA SUL (LEGADO)</span>
+                            <span class="ban-tag" style="background:rgba(167,139,250,0.15); color:#A78BFA; font-size:0.68rem;" id="ca-emp-pct-7">57,6% (54,9% Presc.)</span>
+                        </div>
+                        <div style="font-size:1.02rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-emp-val-7">7,80 B ECV</div>
+                        <div style="font-size:0.71rem; color:var(--text-secondary);" id="ca-emp-sub-7">45.948 dev. • 4,28 B Presc. &gt;5a | 2,43 B AdS + 1,10 B AG</div>
+                    </div>
+                    <div style="background:var(--bg-card-alt); border-left:3px solid #F472B6; border-radius:4px; padding:8px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.74rem; color:#F472B6; font-weight:700;">🏛️ 70 - ELECTRA SARL (LEGADO)</span>
+                            <span class="ban-tag" style="background:rgba(244,114,182,0.15); color:#F472B6; font-size:0.68rem;" id="ca-emp-pct-70">18,8% (~100% Presc.)</span>
+                        </div>
+                        <div style="font-size:1.02rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-emp-val-70">2,54 B ECV</div>
+                        <div style="font-size:0.71rem; color:var(--text-secondary);" id="ca-emp-sub-70">22.393 dev. (838.329 fat.) • 2,55 B Presc. &gt;5a (240,8 M AG)</div>
+                    </div>
+                </div>
+
+                <!-- Nova Grelha de 4 Cartões: AdS vs Restantes Água AG vs Outros Clientes (CIL+ID) vs Prescrição (>5a) & Baixa por Dívida -->
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:8px;">
+                    <div style="background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.35); border-left:3px solid #06B6D4; border-radius:4px; padding:7px 11px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.71rem; color:#06B6D4; font-weight:800;">💧 CONTA ESPECIAL AdS</span>
+                            <span class="ban-tag" style="background:rgba(6,182,212,0.18); color:#06B6D4; font-size:0.64rem;" id="ca-s2-ads-pct">30,3% Total | 75,3% Água</span>
+                        </div>
+                        <div style="font-size:0.93rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-s2-ads-val">4.102.843.957 ECV</div>
+                        <div style="font-size:0.68rem; color:var(--text-secondary);" id="ca-s2-ads-sub">2 CILs (112 fat.): 3,81 B Exigível ≤5a + 296,0 M &gt;5a</div>
+                    </div>
+                    <div style="background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.3); border-left:3px solid #0EA5E9; border-radius:4px; padding:7px 11px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.71rem; color:#0EA5E9; font-weight:800;">🚰 RESTANTES CLIENTES ÁGUA</span>
+                            <span class="ban-tag" style="background:rgba(14,165,233,0.16); color:#0EA5E9; font-size:0.64rem;" id="ca-s2-ag-outros-pct">9,9% Total | ~100% Presc.</span>
+                        </div>
+                        <div style="font-size:0.93rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-s2-ag-outros-val">1.342.455.578 ECV</div>
+                        <div style="font-size:0.68rem; color:var(--text-secondary);" id="ca-s2-ag-outros-sub">11.477 CILs (418.790 fat. 07/70): Dom 964,7M • Aut 240,2M</div>
+                    </div>
+                    <div style="background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.35); border-left:3px solid #F59E0B; border-radius:4px; padding:7px 11px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.71rem; color:#D97706; font-weight:800;">👥 OUTROS CLIENTES (CIL+ID)</span>
+                            <span class="ban-tag tag-orange" style="font-size:0.64rem;" id="ca-s2-outros-tit-pct">8,3% (95,9% Presc.)</span>
+                        </div>
+                        <div style="font-size:0.93rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-s2-outros-tit-val">1.124.876.917 ECV</div>
+                        <div style="font-size:0.68rem; color:var(--text-secondary);" id="ca-s2-outros-tit-sub">9.996 CILs (1.078,6M &gt;5a) + 34,5M CIL 99999999 (468 cli.)</div>
+                    </div>
+                    <div style="background:rgba(225,87,89,0.08); border:1px solid rgba(225,87,89,0.35); border-left:3px solid #E15759; border-radius:4px; padding:7px 11px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.71rem; color:var(--accent-red); font-weight:800;">⏳ PRESCRITA (&gt;5A) &amp; BAIXA DÍV.</span>
+                            <span class="ban-tag tag-red" style="font-size:0.64rem;" id="ca-s2-presc-pct">50,4% Presc. | 28,7% Baixa</span>
+                        </div>
+                        <div style="font-size:0.93rem; font-weight:800; color:var(--text-primary); margin:2px 0;" id="ca-s2-presc-val">6,83 B Presc. | 6,72 B Exig.</div>
+                        <div style="font-size:0.68rem; color:var(--text-secondary);" id="ca-s2-presc-sub">42.288 CILs &gt;5a (2,15M fat.) • Baixa Dív.: 3,88 B (26.760 CILs)</div>
+                    </div>
+                </div>
+
+                <!-- Faixa de Evolução Histórica 2026 (Etapa 4: santiago_snapshot_mensal • Base Homogénea) -->
+                <div id="ca-snap-evolucao-row" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-subtle); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-family:var(--font-mono); font-size:0.72rem; color:var(--text-secondary);">
+                    <span>📈 <strong>Evolução Real Homogénea (Fev/2026 ➔ Nov/2026):</strong> Stock 12,86 B ➔ <strong>13,55 B ECV</strong> (+690,5 M / +5,4%)</span>
+                    <span style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <span style="color:#60A5FA;">17-EDEC: <strong>+399,7 M (+35,2%)</strong></span>
+                        <span style="color:#FBBF24;">21-AdS: <strong>+660,2 M (+65,1%)</strong></span>
+                        <span style="color:#34D399;">07-ELECTRA Sul: <strong>-362,1 M (-4,44%) ✔</strong></span>
+                        <span style="color:#34D399;">70-SARL: <strong>-7,4 M (-0,29%) ✔</strong></span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 3: CONCENTRAÇÃO PARETO, SETOR E GEOGRAFIA (TABLEAU CHARTS)
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 03 • SEGMENTAÇÃO ESTRUTURAL TABLEAU</div>
+                    <h2 class="slide-title">Concentração Pareto (80/20), Discriminação AdS vs. Restantes Água AG & Titularidade CIL</h2>
+                    <p class="slide-subtitle">6,3% dos clientes detêm 81,3% da dívida; Água divide-se entre AdS (4,10 B em 2 CILs) e Clientes Finais AG (1,34 B em 11.477 CILs); 1,17 B (8,6%) pertence a titulares anteriores.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">PARETO &gt; 1M ECV</div>
+                    <div class="val" id="ca-s3-milionarios">897 Contas = 8,66 B ECV (63,9%)</div>
+                </div>
+            </div>
+
+            <div class="kpi-grid-2">
+                <!-- WORKSHEET A: DECOMPOSIÇÃO ESTRUTURAL DA DÍVIDA -->
+                <div class="tb-card">
+                    <div>
+                        <div class="worksheet-title">
+                            <span>📊 Decomposição Estrutural por Segmento Macro</span>
+                            <span class="meta">Peso % sobre o Stock Total (13,55 B)</span>
+                        </div>
+                        <div class="tb-bar-list">
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="2 Contratos Especiais Águas de Santiago S.A. (CIL 60220187 e 60220188)">💧 Água — Conta AdS (2 CILs)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-seg-ads" style="width:30.3%; background:var(--tableau-purple);"></div></div>
+                                <span class="tb-bar-val" id="val-seg-ads">4,10 B (30,3%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="Clientes Privados e Comerciais com dívida individual > 250.000 ECV">🏢 Grandes Privados &gt;250k</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-seg-priv" style="width:30.9%; background:var(--tableau-orange);"></div></div>
+                                <span class="tb-bar-val" id="val-seg-priv">4,18 B (30,9%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="Estado Central, Câmaras Municipais e Empresas Públicas (Energia + Água)">🏛️ Setor Público (2.038)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-seg-pub" style="width:21.2%; background:var(--tableau-blue);"></div></div>
+                                <span class="tb-bar-val" id="val-seg-pub">2,88 B (21,2%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="Carteira Massiva Doméstica e PME com dívida < 250.000 ECV">🏠 Carteira Massiva &lt;250k</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-seg-massa" style="width:18.7%; background:var(--tableau-green);"></div></div>
+                                <span class="tb-bar-val" id="val-seg-massa">2,53 B (18,7%)</span>
+                            </div>
+                        </div>
+
+                        <div class="worksheet-title" style="margin-top:16px;">
+                            <span>⚡ Produto Comercial (AdS vs. Água AG) & Titularidade CIL</span>
+                            <span class="meta">Energia vs. AdS vs. Clientes AG vs. Ex-Titulares</span>
+                        </div>
+                        <div class="tb-bar-list">
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">⚡ Eletricidade (EB/EM/EE)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-prod-el" style="width:59.8%; background:var(--tableau-teal);"></div></div>
+                                <span class="tb-bar-val" id="val-prod-el">8,10 B (59,8%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="75,35% de toda a dívida de Água (1,67 B Emp. 21 + 2,43 B Emp. 07)">💧 Água AdS (2 Contas)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-prod-ag-ads" style="width:30.3%; background:#06B6D4;"></div></div>
+                                <span class="tb-bar-val" id="val-prod-ag-ads">4,10 B (30,3%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="24,65% da dívida de Água: Domésticos (964,7M), Autarquias (240,2M), Privados (123,2M), Estado (24,2M)">🚰 Restantes Água AG (11.477)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-prod-ag-outros" style="width:9.9%; background:#0EA5E9;"></div></div>
+                                <span class="tb-bar-val" id="val-prod-ag-outros">1,34 B (9,9%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label" title="Dívida deixada por contratos/titulares anteriores em 7.503 CILs (de 17.164 CILs multi-titular)">👥 Outros Titulares CIL (7.503)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-tit-outros" style="width:8.6%; background:#F59E0B;"></div></div>
+                                <span class="tb-bar-val" id="val-tit-outros">1,17 B (8,6%)</span>
+                            </div>
+                        </div>
+
+                        <div class="worksheet-title" style="margin-top:16px;">
+                            <span>🏢 Segregação por Empresa Credora &amp; Prescrição (&gt; 5 Anos)</span>
+                            <span class="meta">70 SARL ➔ 07 ELECTRA Sul ➔ 17 EDEC SA</span>
+                        </div>
+                        <div class="tb-bar-list">
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">🏢 17 - EDEC SA (Atual • 0% Presc.)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-emp-17" style="width:11.3%; background:#60A5FA;"></div></div>
+                                <span class="tb-bar-val" id="val-emp-17">1,53 B (11,3%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">⚡ 21 - ELECTRA SA (AdS • 0% Presc.)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-emp-21" style="width:12.4%; background:#FBBF24;"></div></div>
+                                <span class="tb-bar-val" id="val-emp-21">1,67 B (12,4%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">📍 07 - ELECTRA Sul (54,9% Presc.)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-emp-7" style="width:57.6%; background:#A78BFA;"></div></div>
+                                <span class="tb-bar-val" id="val-emp-7">7,80 B (57,6%)</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">🏛️ 70 - ELECTRA SARL (~100% Presc.)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-emp-70" style="width:18.8%; background:#F472B6;"></div></div>
+                                <span class="tb-bar-val" id="val-emp-70">2,54 B (18,8%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WORKSHEET B: DISTRIBUIÇÃO GEOGRÁFICA & TOP PTs -->
+                <div class="tb-card b-orange">
+                    <div>
+                        <div class="worksheet-title">
+                            <span>📍 Top Concelhos por Volume de Dívida</span>
+                            <span class="meta" id="meta-top-concelhos">Região Sul Consolidada</span>
+                        </div>
+                        <div class="tb-bar-list" id="chartTopConcelhosCA">
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">1. PRAIA</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:80.5%; background:var(--tableau-red);"></div></div>
+                                <span class="tb-bar-val">10,91 B ECV</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">2. SANTA CATARINA</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:18.0%; background:var(--tableau-orange);"></div></div>
+                                <span class="tb-bar-val">543,0 M ECV</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">3. SÃO FILIPE (FOGO)</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:16.5%; background:var(--tableau-blue);"></div></div>
+                                <span class="tb-bar-val">478,9 M ECV</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">4. SANTA CRUZ</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:15.8%; background:var(--tableau-blue);"></div></div>
+                                <span class="tb-bar-val">462,9 M ECV</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">5. TARRAFAL</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:11.0%; background:var(--tableau-teal);"></div></div>
+                                <span class="tb-bar-val">263,4 M ECV</span>
+                            </div>
+                            <div class="tb-bar-row">
+                                <span class="tb-bar-label">6. SÃO MIGUEL</span>
+                                <div class="tb-bar-track"><div class="tb-bar-fill" style="width:8.5%; background:var(--tableau-teal);"></div></div>
+                                <span class="tb-bar-val">181,6 M ECV</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:14px; padding:12px; background:var(--bg-card-alt); border:1px solid var(--border-subtle); border-radius:6px; font-size:0.78rem; color:var(--text-secondary); line-height:1.45;">
+                            💧 <strong>Raio-X Analítico dos Restantes Clientes de Água (1,34 B ECV em 11.477 CILs):</strong><br>
+                            • <strong>Domésticos (Praia):</strong> <strong>964,7 M ECV</strong> (71,9% da carteira AG comercial) em <strong>10.533 CILs</strong> (389.750 faturas).<br>
+                            • <strong>Autarquias (Praia):</strong> <strong>240,2 M ECV</strong> (17,9%) em <strong>100 CILs</strong> (ex: CM Ribeira Grande de Santiago c/ 127,5 M, CM Praia, ADA).<br>
+                            • <strong>Empresas Privadas:</strong> <strong>123,2 M ECV</strong> (9,2%) em <strong>762 CILs</strong> (Praia + 7,8 M em Stª Catarina).<br>
+                            • <strong>Estado & Emp. Públicas:</strong> <strong>24,2 M ECV</strong> (1,8%) em <strong>82 CILs</strong> (Assembleia Nacional, IMP, Ministérios).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 4: AS 4 GRANDES VULNERABILIDADES ESTRUTURAIS
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 04 • DIAGNÓSTICO DE CAUSA-RAIZ</div>
+                    <h2 class="slide-title">As 4 Grandes Vulnerabilidades Comerciais Identificadas</h2>
+                    <p class="slide-subtitle">Fatores críticos que explicam o congelamento de 85,8% da carteira, o passivo de Água (AdS vs. Clientes Finais) e a dívida de ex-titulares nos CILs.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">RISCO CRÍTICO + ALTO</div>
+                    <div class="val" id="ca-s4-risco">17.933 Instalações</div>
+                </div>
+            </div>
+
+            <div class="kpi-grid-2">
+                <!-- V1 -->
+                <div class="tb-card b-red">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">VULNERABILIDADE 01 • PASSIVO INSTITUCIONAL, AdS (4,10 B) & ÁGUA AG (1,34 B)</span>
+                            <span class="ban-tag tag-red">51,5% Público + AdS | 9,9% Água Clientes</span>
+                        </div>
+                        <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:8px; color:var(--text-primary);">
+                            Dupla Realidade da Água: Conta Especial AdS (4,10 B) vs. Carteira Comercial AG (1,34 B) + Estado (2,88 B)
+                        </h3>
+                        <p class="ban-sub" style="margin-bottom:8px;">
+                            A dívida de Água (<strong>5,45 B ECV</strong>) divide-se em dois blocos distintos que exigem tratamento separado: <strong>(1) AdS — Águas de Santiago S.A.</strong> concentra <strong>4,10 B ECV (75,35% da Água | 30,28% do Total)</strong> em apenas <strong>2 CILs</strong> (1,67 B na Emp. 21 + 2,43 B na Emp. 07), somando <strong id="v1-soma-pub-ads">6,98 B ECV</strong> junto com o Setor Público (2,88 B); e <strong>(2) Restantes 11.477 Clientes de Água (AG)</strong> acumulam <strong>1,34 B ECV (9,91% do Total)</strong> em faturas históricas (Emp. 07 e 70) de Domésticos (964,7 M), Autarquias (240,2 M) e Empresas (123,2 M).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- V2 -->
+                <div class="tb-card b-orange">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">VULNERABILIDADE 02 • PRESCRIÇÃO (&gt;5 ANOS = 50,4%), BAIXA P/ DÍVIDA (28,7%) &amp; ALOCAÇÃO CIL+ID</span>
+                            <span class="ban-tag tag-orange">6,83 B Prescrita &gt;5a | 1,12 B Outros CIL+ID</span>
+                        </div>
+                        <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:8px; color:var(--text-primary);">
+                            Carteira Legada Prescrita (&gt;5 Anos: 6,83 B), Contas em Baixa por Dívida (3,88 B) e Titulares Anteriores (CIL+ID)
+                        </h3>
+                        <p class="ban-sub" style="margin-bottom:8px;">
+                            A auditoria à data de emissão das 3,01M faturas revelou que <strong>6.825,5 M ECV (50,38% da dívida total)</strong> têm <strong>mais de 5 anos (&lt; Nov/2021)</strong> — concentrados nas carteiras históricas sem novas faturas da <strong>70 - ELECTRA SARL (2,55 B / ~100% prescrita)</strong> e da <strong>07 - ELECTRA Sul (4,28 B / 54,9% prescrita)</strong>, enquanto a <strong>17 - EDEC SA (1,53 B)</strong> é <strong>100% exigível</strong>. Além disso, <strong>3.883,2 M ECV (28,66% em 26.760 CILs)</strong> estão em <strong>Baixa por Dívida (ESTCTR 25, sendo 89,1% prescritos)</strong>, e na alocação por <code>CIL + ID_CLIENTE</code> (priorizando o contrato 17 EDEC), <strong>1.124,9 M ECV (8,30% em 9.996 CILs)</strong> pertencem a <strong>consumidores anteriores (95,88% prescritos &gt;5 anos)</strong>, com o <code>CIL 99999999</code> isolado (<strong>34,49 M / 468 clientes</strong>).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- V3 -->
+                <div class="tb-card b-purple">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">VULNERABILIDADE 03 • PERDAS NÃO TÉCNICAS & IMPUNIDADE CF1</span>
+                            <span class="ban-tag tag-purple">21.612 Desvios + 5.681 CF1</span>
+                        </div>
+                        <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:8px; color:var(--text-primary);">
+                            Religações Clandestinas, Queda Abrupta de Consumo e Reincidência
+                        </h3>
+                        <p class="ban-sub" style="margin-bottom:10px;">
+                            O cruzamento entre dívida elevada e <code>Desv_Fat</code> identificou <strong>21.612 instalações</strong> cujo consumo faturado caiu abruptamente (forte indício de ligação direta/bypass pós-corte). Na base de Fraude CF1, existem <strong>5.681 clientes</strong> com <strong>108,6 M ECV</strong> por cobrar, <strong>803 reincidentes crónicos</strong> e <strong>3.605 processos</strong> que aguardam instrução para o Ministério Público.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- V4 -->
+                <div class="tb-card">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">VULNERABILIDADE 04 • OBSOLESCÊNCIA TÉCNICA E CEGUEIRA DE LEITURA</span>
+                            <span class="ban-tag tag-blue">15.018 Contadores &gt; 20 Anos</span>
+                        </div>
+                        <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:8px; color:var(--text-primary);">
+                            Sub-registo Mecânico e Faturação por Estimativa Prolongada
+                        </h3>
+                        <p class="ban-sub" style="margin-bottom:10px;">
+                            Mais de <strong>15.018 contadores</strong> ultrapassaram 20 anos de serviço (degradação metrológica severa a favor do infrator) e <strong>13.238 contratos</strong> encontram-se sem leitura real há mais de 5 meses, gerando conflitos comerciais na faturação acumulada e travando a cobrança voluntária.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 5: PLANO DE CHOQUE — 5 EIXOS ESTRATÉGICOS
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 05 • PLANO DIRETOR DE INTERVENÇÃO</div>
+                    <h2 class="slide-title">Plano de Choque Operacional: 5 Eixos Estratégicos Mensurados</h2>
+                    <p class="slide-subtitle">Ações cirúrgicas orientadas por dados (Data-Driven Operations) discriminando Protocolo AdS, Cobrança Clientes Água e Bloqueio de Sucessão no CIL.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">HORIZONTE DE EXECUÇÃO</div>
+                    <div class="val">12 Meses (Metas Trimestrais)</div>
+                </div>
+            </div>
+
+            <div class="action-list">
+                <!-- EIXO 1 -->
+                <div class="action-row" style="border-left-color:var(--tableau-blue);">
+                    <div class="action-num">1</div>
+                    <div class="action-body">
+                        <h4>Mesa de Encontro de Contas: Setor Público (2,88 B) & Protocolo Autónomo AdS Água (4,10 B em 2 CILs)</h4>
+                        <p>Negociação institucional com o Ministério das Finanças e ANMCV para compensação cruzada de Autarquias/Estado (incluindo os 264,4 M de Água pública) e protocolo separado para os 2 CILs da Águas de Santiago S.A. (1,67 B Emp. 21 + 2,43 B Emp. 07).</p>
+                    </div>
+                    <div class="action-impact">
+                        <div class="lbl">IMPACTO DIRETO ESTIMADO</div>
+                        <div class="val" id="eixo1-val">+ 863,0 M ECV</div>
+                    </div>
+                </div>
+
+                <!-- EIXO 2 -->
+                <div class="action-row" style="border-left-color:var(--tableau-orange);">
+                    <div class="action-num" style="background:rgba(242,142,43,0.15); color:var(--accent-orange);">2</div>
+                    <div class="action-body">
+                        <h4>Piquetes Diários por PT (Grandes Privados &gt;250k), Segregação Prescrita (&gt;5a: 6,83 B) vs. Exigível (6,72 B) &amp; Trava CIL+ID (1,12 B)</h4>
+                        <p>Foco operacional nos 6,72 B ECV exigíveis (≤5 anos: EDEC 17 + AdS + Sul recente), tratamento contábil separado da carteira prescrita &gt;5 anos (6,83 B em 07 Sul / 70 SARL e 3,88 B em Baixa por Dívida), isolamento do CIL 99999999 (34,5 M / 468 clientes) e auditoria de vínculo nos 9.996 CILs com dívida de ex-titulares (CIL+ID).</p>
+                    </div>
+                    <div class="action-impact">
+                        <div class="lbl">RECUPERAÇÃO 25% PRIVADOS</div>
+                        <div class="val" id="eixo2-val">+ 1,05 B ECV</div>
+                    </div>
+                </div>
+
+                <!-- EIXO 3 -->
+                <div class="action-row" style="border-left-color:var(--tableau-red);">
+                    <div class="action-num" style="background:rgba(225,87,89,0.15); color:var(--accent-red);">3</div>
+                    <div class="action-body">
+                        <h4>Operação Blindagem P1 (15.000 Inspeções) & Execução Jurídica CF1 no Ministério Público</h4>
+                        <p>Inspeção prioritária aos 9.968 alvos de Risco Crítico (Score P1 + <code>Desv_Fat</code>) com blindagem antifraude em altura/armário e aceleração dos 3.605 processos CF1 pendentes de envio ao MP (recuperação de 40% da dívida CF1).</p>
+                    </div>
+                    <div class="action-impact">
+                        <div class="lbl">FATURAÇÃO + COBRANÇA CF1</div>
+                        <div class="val" id="eixo3-val">+ 313,4 M ECV</div>
+                    </div>
+                </div>
+
+                <!-- EIXO 4 -->
+                <div class="action-row" style="border-left-color:var(--tableau-teal);">
+                    <div class="action-num" style="background:rgba(118,183,178,0.18); color:var(--accent-teal);">4</div>
+                    <div class="action-body">
+                        <h4>Substituição de 5.000 Contadores Obsoletos (&gt;20 Anos) por Telemedição / Pré-Pago</h4>
+                        <p>Troca prioritária em clientes com histórico de fraude/dívida por contadores inteligentes ou pré-pagos com retenção automática de 20% a 30% de cada recarga para abater a dívida antiga.</p>
+                    </div>
+                    <div class="action-impact">
+                        <div class="lbl">ACRÉSCIMO METROLÓGICO (12M)</div>
+                        <div class="val" id="eixo4-val">+ 90,0 M ECV</div>
+                    </div>
+                </div>
+
+                <!-- EIXO 5 -->
+                <div class="action-row" style="border-left-color:var(--tableau-green);">
+                    <div class="action-num" style="background:rgba(89,161,79,0.15); color:var(--accent-green);">5</div>
+                    <div class="action-body">
+                        <h4>Campanha Digital de Acordos Flexíveis para a Carteira Massiva em Amortização (63.291 Clientes)</h4>
+                        <p>Notificação via SMS/WhatsApp e Balcão Digital para clientes que já demonstram vontade de pagar (Cob 2026 &gt; 0) e clientes domésticos de Água AG (10.533 contas), oferecendo isenção de juros mediante acordo formal.</p>
+                    </div>
+                    <div class="action-impact">
+                        <div class="lbl">INCREMENTO DE EFICÁCIA</div>
+                        <div class="val">Sustentação Cash-In</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 6: QUADRO DE IMPACTO FINANCEIRO 12 MESES
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 06 • SIMULAÇÃO FINANCEIRA AO VIVO</div>
+                    <h2 class="slide-title">Quadro Consolidado de Retorno Financeiro Estimado (Horizonte 12 Meses)</h2>
+                    <p class="slide-subtitle">Projeção conservadora calculada dinamicamente sobre os saldos reais da base de dados para o âmbito selecionado.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">IMPACTO TOTAL 12M</div>
+                    <div class="val" style="color:var(--accent-green);" id="ca-t-total-header">+ 1,83 B ECV</div>
+                </div>
+            </div>
+
+            <div class="tb-card" style="padding:0; overflow:hidden;">
+                <table class="tb-table">
+                    <thead>
+                        <tr>
+                            <th>Eixo de Intervenção Estratégica</th>
+                            <th>Universo Alvo (Base Real)</th>
+                            <th>Premissa Conservadora de Execução</th>
+                            <th style="text-align:right;">Retorno Estimado (12M)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Encontro de Contas Setor Público (Estado, Câmaras & EP)</strong></td>
+                            <td class="mono" id="ca-t1-base">2,61 B ECV (1.856 contas)</td>
+                            <td>Compensação / securitização de 30% do passivo público vencido</td>
+                            <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-blue);" id="ca-t1-impacto">+ 783,7 M ECV</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. Corte Cirúrgico por PT & Acordos em Grandes Devedores Privados (&gt;250k)</strong></td>
+                            <td class="mono" id="ca-t2-base">2,60 B ECV (Privados Pareto)</td>
+                            <td>Taxa de recuperação líquida de 25% via corte e entrada de 30%</td>
+                            <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-orange);" id="ca-t2-impacto">+ 649,8 M ECV</td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. Operação Blindagem P1 (Recuperação de Perdas Comerciais / Bypass)</strong></td>
+                            <td class="mono" id="ca-t3-base">15.000 de 21.612 desvios</td>
+                            <td>45% eficácia na conversão × +3.333 ECV/mês faturados × 12m</td>
+                            <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-green);" id="ca-t3-impacto">+ 270,0 M ECV</td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Execução Jurídica de Autos de Fraude CF1 (MP + Acordos)</strong></td>
+                            <td class="mono" id="ca-t4-base">108,6 M ECV (5.681 CILs)</td>
+                            <td>Recuperação de 40% da dívida de fraude autuada sob coação judicial</td>
+                            <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-red);" id="ca-t4-impacto">+ 43,4 M ECV</td>
+                        </tr>
+                        <tr>
+                            <td><strong>5. Substituição de Contadores Obsoletos (&gt;20 Anos) c/ Pré-Pago</strong></td>
+                            <td class="mono" id="ca-t5-base">5.000 de 15.018 contadores</td>
+                            <td>Eliminação de sub-registo (+1.500 ECV/mês × 5.000 × 12m)</td>
+                            <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-teal);" id="ca-t5-impacto">+ 90,0 M ECV</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td colspan="3"><strong>IMPACTO FINANCEIRO DIRETO CONSOLIDADO (CAIXA + FATURAÇÃO RECUPERADA EM 12 MESES)</strong></td>
+                            <td class="mono" style="text-align:right; color:var(--accent-green); font-size:1.1rem;" id="ca-t-total">+ 1,83 B ECV</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tb-card b-green">
+                <div class="worksheet-title" style="margin-bottom:8px;">
+                    <span>📈 Evolução Projetada da Taxa Global de Eficácia de Cobrança</span>
+                    <span class="meta">Comparativo Baseline 2026 vs Meta Pós-Plano de Choque</span>
+                </div>
+                <div class="tb-bar-list">
+                    <div class="tb-bar-row">
+                        <span class="tb-bar-label">Baseline Atual 2026</span>
+                        <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-efic-atual" style="width:22.8%; background:var(--tableau-orange);"></div></div>
+                        <span class="tb-bar-val" id="val-efic-atual">22,8% (2,54 B)</span>
+                    </div>
+                    <div class="tb-bar-row">
+                        <span class="tb-bar-label">Meta Pós-Plano (+12M)</span>
+                        <div class="tb-bar-track"><div class="tb-bar-fill" id="bar-efic-meta" style="width:39.3%; background:var(--tableau-green);"></div></div>
+                        <span class="tb-bar-val" id="val-efic-meta">39,3% (4,38 B)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 7: DELIBERAÇÕES PROPOSTAS AO CONSELHO DE ADMINISTRAÇÃO
+             ===================================================== -->
+        <section class="slide">
+            <div class="slide-header-box">
+                <div>
+                    <div class="slide-kicker">STORY POINT 07 • DECISÃO E GOVERNANÇA EXECUTIVA</div>
+                    <h2 class="slide-title">Deliberações Propostas ao Conselho de Administração para Aprovação em Ata</h2>
+                    <p class="slide-subtitle">Medidas imediatas para desbloquear os 5 eixos operacionais e instituir monitorização semanal no Painel SCADA.</p>
+                </div>
+                <div class="slide-scope-badge">
+                    <div class="lbl">GOVERNANÇA</div>
+                    <div class="val">Controlo Semanal CA</div>
+                </div>
+            </div>
+
+            <div class="kpi-grid-3">
+                <div class="tb-card">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">DELIBERAÇÃO 01</span>
+                            <span class="ban-tag tag-blue">Institucional, AdS & Água AG</span>
+                        </div>
+                        <h3 style="font-size:0.98rem; font-weight:800; margin-bottom:8px;">Encontro de Contas Público, Protocolo AdS (4,10 B) & Carteira Água (1,34 B)</h3>
+                        <p class="ban-sub">
+                            Aprovar comissão executiva junto ao Ministério das Finanças, ANMCV e Águas de Santiago (AdS) para conciliação dos <strong>2,88 B ECV</strong> do Setor Público (incl. 264,4 M de Água pública), tratamento autónomo dos <strong>4,10 B ECV</strong> dos 2 CILs da AdS e plano de cobrança dedicada para os <strong>11.477 clientes finais de Água AG (1,34 B ECV)</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="tb-card b-orange">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">DELIBERAÇÃO 02</span>
+                            <span class="ban-tag tag-orange">Prescrição &gt;5a, Baixa Dív. &amp; CIL+ID</span>
+                        </div>
+                        <h3 style="font-size:0.98rem; font-weight:800; margin-bottom:8px;">Saneamento da Carteira Prescrita (&gt;5 Anos: 6,83 B), Baixa p/ Dívida (3,88 B) &amp; Alocação CIL+ID</h3>
+                        <p class="ban-sub">
+                            Segregar contabilmente as faturas prescritas (&gt;5 anos = <strong>6,83 B ECV / 50,4%</strong> em 07 ELECTRA Sul e 70 ELECTRA SARL) e as contas em <strong>Baixa por Dívida (3,88 B ECV em 26.760 CILs, 89,1% prescritas)</strong> face à carteira exigível (<strong>6,72 B ECV</strong>), isolar o <strong>CIL 99999999 (34,5 M / 468 clientes)</strong> e auditar os <strong>9.996 CILs</strong> com dívida de titulares anteriores (<strong>1,12 B ECV</strong> alocados por <code>CIL + ID_CLIENTE</code>).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="tb-card b-red">
+                    <div>
+                        <div class="ban-header">
+                            <span class="ban-label">DELIBERAÇÃO 03</span>
+                            <span class="ban-tag tag-red">Combate à Fraude & Medição</span>
+                        </div>
+                        <h3 style="font-size:0.98rem; font-weight:800; margin-bottom:8px;">Task-Force Jurídica CF1 & Lote de 5.000 Contadores</h3>
+                        <p class="ban-sub">
+                            Determinar o envio prioritário dos <strong>3.605 autos CF1 pendentes</strong> para o Ministério Público (priorizando os 803 reincidentes) e aprovar a alocação de <strong>5.000 contadores inteligentes/pré-pagos</strong> para substituição do parque &gt;20 anos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tb-card b-green" style="display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+                <div>
+                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--accent-green); letter-spacing:0.06em;">
+                        🚀 ACESSO DIRETO ÀS FERRAMENTAS OPERACIONAIS JÁ IMPLEMENTADAS
+                    </div>
+                    <div style="font-size:0.95rem; font-weight:700; color:var(--text-primary); margin-top:4px;">
+                        O Painel Operacional SCADA já dispõe das listas nominais de clientes, simulador de Cash-In e roteamento por PT prontos para execução.
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a href="painel_santiago.html" class="tb-btn tb-btn-primary" style="padding:10px 16px;">
+                        📊 Abrir Painel SCADA (Visão Geral & Dívida)
+                    </a>
+                    <button class="tb-btn" onclick="imprimirApresentacaoCA()" style="padding:10px 16px;">
+                        🖨️ Imprimir Dossier para Ata do CA
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         TABLEAU PUBLIC FOOTER STRIP
+         ========================================================= -->
+    <footer class="tableau-footer">
+        <div class="tf-left">
+            <span><strong>Tableau Public Executive Story</strong> • EDEC Região Sul (Santiago, Fogo, Maio, Brava)</span>
+            <span>•</span>
+            <span id="footerSourceStatus">Fonte: Supabase RPC <code>public.get_resumo_santiago</code> (Tempo Real)</span>
+        </div>
+        <div class="tf-right">
+            <span>Navegação: Setas ◀ ▶ do teclado | Tecla <strong>F</strong> Ecrã Inteiro</span>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         JAVASCRIPT ENGINE: SLIDES, THEME, & LIVE SUPABASE SYNC
+         ========================================================= -->
+    <script>
+        const SUPABASE_URL = window.SANTIAGO_CONFIG?.SUPABASE_URL || 'https://esbbohmkgbcrpegqvagk.supabase.co';
+        const REAL_KEY = window.SANTIAGO_CONFIG?.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzYmJvaG1rZ2JjcnBlZ3F2YWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MDQ3OTUsImV4cCI6MjA5OTA4MDc5NX0.85Ypz7LghhQ37Ur5YE2eLM4PFkMw2o3S8QtbhRSzBuU';
+
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const storyTabs = document.querySelectorAll('.story-point-tab');
+        const totalSlides = slides.length;
+
+        function updateSlideUI() {
+            slides.forEach((s, idx) => {
+                s.classList.toggle('active', idx === currentSlide);
+            });
+            storyTabs.forEach((t, idx) => {
+                t.classList.toggle('active', idx === currentSlide);
+            });
+            const counter = document.getElementById('slideCounter');
+            if (counter) counter.textContent = (currentSlide + 1) + ' / ' + totalSlides;
+        }
+
+        function prepararModoImpressao() {
+            document.body.classList.add('printing-all-slides');
+            slides.forEach(s => {
+                s.style.display = 'block';
+                s.style.opacity = '1';
+                s.style.visibility = 'visible';
+                s.style.animation = 'none';
+                s.style.transform = 'none';
+            });
+        }
+
+        function restaurarModoApresentacao() {
+            document.body.classList.remove('printing-all-slides');
+            slides.forEach(s => {
+                s.style.display = '';
+                s.style.opacity = '';
+                s.style.visibility = '';
+                s.style.animation = '';
+                s.style.transform = '';
+            });
+            updateSlideUI();
+        }
+
+        window.addEventListener('beforeprint', prepararModoImpressao);
+        window.addEventListener('afterprint', restaurarModoApresentacao);
+
+        function imprimirApresentacaoCA() {
+            prepararModoImpressao();
+            setTimeout(() => {
+                window.print();
+            }, 80);
+        }
+
+        function changeSlide(dir) {
+            currentSlide = (currentSlide + dir + totalSlides) % totalSlides;
+            updateSlideUI();
+        }
+
+        function goToSlide(idx) {
+            if (idx >= 0 && idx < totalSlides) {
+                currentSlide = idx;
+                updateSlideUI();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                changeSlide(1);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                changeSlide(-1);
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullScreen();
+            }
+        });
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+
+        /* =========================================================
+           THEME TOGGLE (SYNCED WITH PAINEL_SANTIAGO.HTML)
+           ========================================================= */
+        function atualizarBotaoTema(theme) {
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+            if (theme === 'dark') {
+                if (icon) icon.textContent = '☀️';
+                if (label) label.textContent = 'Modo Claro';
+            } else {
+                if (icon) icon.textContent = '🌙';
+                if (label) label.textContent = 'Modo Escuro';
+            }
+        }
+
+        function alternarTemaCA() {
+            const atual = document.documentElement.getAttribute('data-theme') || 'light';
+            const novo = atual === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', novo);
+            localStorage.setItem('santiago_theme', novo);
+            atualizarBotaoTema(novo);
+        }
+
+        atualizarBotaoTema(document.documentElement.getAttribute('data-theme') || 'light');
+
+        /* =========================================================
+           FORMATTERS & LIVE SUPABASE DATA ENGINE
+           ========================================================= */
+        function fmtECV(val) {
+            const n = Number(val) || 0;
+            if (n >= 1e9) return (n / 1e9).toFixed(2).replace('.', ',') + ' B ECV';
+            if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' M ECV';
+            return n.toLocaleString('pt-PT') + ' ECV';
+        }
+
+        function fmtInt(val) {
+            return (Number(val) || 0).toLocaleString('pt-PT');
+        }
+
+        function setTxt(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        function selecionarIlhaRapida(ilha) {
+            const sel = document.getElementById('selectIlhaCA');
+            if (sel) sel.value = ilha;
+            document.querySelectorAll('.island-pill').forEach(p => p.classList.remove('active'));
+            mudarAmbitoIlha(ilha);
+        }
+
+        async function mudarAmbitoIlha(ilha) {
+            await sincronizarDadosAoVivo(ilha || null);
+        }
+
+        async function sincronizarDadosAoVivo(ilhaFiltro = null) {
+            const badge = document.getElementById('liveSyncBadge');
+            const badgeTxt = document.getElementById('liveSyncText');
+            try {
+                if (badgeTxt) badgeTxt.textContent = 'Atualizando dados...';
+                const sessRaw = localStorage.getItem('santiago_auth_session');
+                const sessObj = sessRaw ? JSON.parse(sessRaw) : null;
+                const jwtTok = sessObj?.access_token || REAL_KEY;
+                const client = window.supabase.createClient(SUPABASE_URL, REAL_KEY, {
+                    global: { headers: { Authorization: 'Bearer ' + jwtTok } }
+                });
+
+                const rpcParams = { p_divida: 'gt0' };
+                if (ilhaFiltro) rpcParams.p_ilha = ilhaFiltro;
+
+                const { data: d, error } = await client.rpc('get_resumo_santiago', rpcParams);
+                if (error || !d) throw error || new Error('Sem resposta da RPC');
+
+                const nomeAmbito = ilhaFiltro ? ('Ilha: ' + ilhaFiltro) : 'Região Sul (4 Ilhas)';
+                setTxt('ca-scope-label-inline', ilhaFiltro ? ('Ilha de ' + ilhaFiltro) : '4 Ilhas: Santiago, Fogo, Maio e Brava');
+                setTxt('ca-cover-scope', nomeAmbito.toUpperCase());
+                setTxt('scope-badge-s2', nomeAmbito);
+                setTxt('meta-top-concelhos', nomeAmbito);
+
+                // Atualizar pills das ilhas quando em visão global
+                if (!ilhaFiltro && Array.isArray(d.por_ilha)) {
+                    setTxt('pill-total-val', fmtECV(d.total_divida));
+                    const mapIlha = {};
+                    d.por_ilha.forEach(r => { mapIlha[(r.ilha || '').toUpperCase()] = r.soma_divida || 0; });
+                    if (mapIlha['SANTIAGO']) setTxt('pill-santiago-val', fmtECV(mapIlha['SANTIAGO']));
+                    if (mapIlha['FOGO']) setTxt('pill-fogo-val', fmtECV(mapIlha['FOGO']));
+                    if (mapIlha['MAIO']) setTxt('pill-maio-val', fmtECV(mapIlha['MAIO']));
+                    if (mapIlha['BRAVA']) setTxt('pill-brava-val', fmtECV(mapIlha['BRAVA']));
+                }
+
+                const totCli = Number(d.total_contratos) || 0;
+                const totDiv = Number(d.total_divida) || 0;
+                const totFat = Number(d.total_faturas) || 0;
+                const divSemPag = Number(d.divida_sem_pagamento) || 0;
+                const cliSemPag = Number(d.sem_pagamento) || 0;
+                const cob2026 = Number(d.cob_total_2026) || 0;
+                const cliPag = Number(d.clientes_com_pagamento) || 0;
+
+                const qtd250k = Number(d.qtd_grandes_250k) || 0;
+                const div250k = Number(d.divida_grandes_250k) || 0;
+                const qtd1m = Number(d.qtd_milionarios_1m) || 0;
+                const div1m = Number(d.divida_milionarios_1m) || 0;
+
+                const divPub = Number(d.divida_setor_publico) || 0;
+                const qtdPub = Number(d.qtd_setor_publico) || 0;
+                const divPrivGrandes = Number(d.divida_grandes_priv) || 0;
+                const divMassa = Number(d.divida_massa) || 0;
+
+                // Segregação Eletricidade vs Água (AdS vs Restantes Clientes AG) & Titularidade CIL
+                let divAgua = Number(d.tot_divida_ag) || 0;
+                let qtdAgua = Number(d.devedores_ag) || 0;
+                let divEletr = Number(d.tot_divida_en) || 0;
+                if (divAgua === 0 && Array.isArray(d.por_produto)) {
+                    d.por_produto.forEach(p => {
+                        const codProd = String(p.produto || p.prod || '').toUpperCase();
+                        if (codProd === 'AG') {
+                            divAgua += Number(p.soma_divida) || 0;
+                            qtdAgua += Number(p.qtd_devedores || p.qtd_contratos || p.cnt) || 0;
+                        } else {
+                            divEletr += Number(p.soma_divida) || 0;
+                        }
+                    });
+                }
+                if (divEletr === 0) divEletr = Math.max(0, totDiv - divAgua);
+
+                const divAgAds = d.divida_ag_ads !== undefined ? Number(d.divida_ag_ads) : 0;
+                const qtdAgAds = d.devedores_ag_ads !== undefined ? Number(d.devedores_ag_ads) : 0;
+                const fatAgAds = d.faturas_ag_ads !== undefined ? Number(d.faturas_ag_ads) : 0;
+
+                const divAgOutros = d.divida_ag_outros !== undefined ? Number(d.divida_ag_outros) : Math.max(0, divAgua - divAgAds);
+                const qtdAgOutros = d.devedores_ag_outros !== undefined ? Number(d.devedores_ag_outros) : Math.max(0, qtdAgua - qtdAgAds);
+                const fatAgOutros = d.faturas_ag_outros !== undefined ? Number(d.faturas_ag_outros) : 0;
+
+                const divTitAtual = d.tot_divida_titular_atual !== undefined ? Number(d.tot_divida_titular_atual) : totDiv;
+                const divOutrosTit = d.tot_divida_outros_titulares !== undefined ? Number(d.tot_divida_outros_titulares) : 0;
+                const cilsDivOutros = Number(d.cils_divida_outros_titulares) || 0;
+                const cilsMultiCli = Number(d.cils_multi_cliente) || 0;
+
+                const pctSemPag = totDiv > 0 ? ((divSemPag / totDiv) * 100) : 0;
+                const taxaRec = (totDiv + cob2026) > 0 ? ((cob2026 / (totDiv + cob2026)) * 100) : 0;
+                const pctCliPag = totCli > 0 ? ((cliPag / totCli) * 100) : 0;
+                const pctPareto = totDiv > 0 ? ((div250k / totDiv) * 100) : 0;
+                const pctCliPareto = totCli > 0 ? ((qtd250k / totCli) * 100) : 0;
+                const pct1m = totDiv > 0 ? ((div1m / totDiv) * 100) : 0;
+                const pctPub = totDiv > 0 ? ((divPub / totDiv) * 100) : 0;
+                const pctPriv = totDiv > 0 ? ((divPrivGrandes / totDiv) * 100) : 0;
+                const pctMassa = totDiv > 0 ? ((divMassa / totDiv) * 100) : 0;
+                const pctAgua = totDiv > 0 ? ((divAgua / totDiv) * 100) : 0;
+                const pctAgAds = totDiv > 0 ? ((divAgAds / totDiv) * 100) : 0;
+                const pctAgOutros = totDiv > 0 ? ((divAgOutros / totDiv) * 100) : 0;
+                const pctOutrosTit = totDiv > 0 ? ((divOutrosTit / totDiv) * 100) : 0;
+                const pctTitAtual = totDiv > 0 ? ((divTitAtual / totDiv) * 100) : 0;
+                const pctEletr = totDiv > 0 ? ((divEletr / totDiv) * 100) : 0;
+                const pctAdsWithinAg = divAgua > 0 ? ((divAgAds / divAgua) * 100) : 0;
+                const pctOutrosWithinAg = divAgua > 0 ? ((divAgOutros / divAgua) * 100) : 0;
+
+                // SLIDE 1 & 2 UPDATES
+                setTxt('ca-capa-contratos', fmtInt(totCli) + ' contas');
+                setTxt('ca-capa-divida', fmtECV(totDiv));
+                setTxt('ca-capa-pareto', fmtECV(div250k) + ' (' + pctPareto.toFixed(1).replace('.', ',') + '%)');
+                setTxt('ca-capa-publico', fmtECV(divPub) + ' (' + pctPub.toFixed(1).replace('.', ',') + '%)');
+                setTxt('ca-capa-ads', fmtECV(divAgAds) + ' (' + pctAgAds.toFixed(1).replace('.', ',') + '%)');
+                setTxt('ca-capa-ag-outros', fmtECV(divAgOutros) + ' (' + pctAgOutros.toFixed(1).replace('.', ',') + '%)');
+                setTxt('ca-capa-outros-tit', fmtECV(divOutrosTit) + ' (' + pctOutrosTit.toFixed(1).replace('.', ',') + '%)');
+
+                setTxt('ca-k1-divida', fmtECV(totDiv));
+                setTxt('ca-k1-clientes', fmtInt(totCli));
+                setTxt('ca-k1-faturas', (totFat >= 1e6 ? (totFat / 1e6).toFixed(2).replace('.', ',') + 'M' : fmtInt(totFat)) + ' faturas');
+                setTxt('ca-k1-ticket', fmtInt(Math.round(Number(d.media_divida) || 0)) + ' ECV');
+                setTxt('ca-k1-tit-sub', 'Tit. Atual: ' + fmtECV(divTitAtual).replace(' ECV', '') + ' | Antigos: ' + fmtECV(divOutrosTit).replace(' ECV', ''));
+
+                setTxt('ca-k2-sempag', fmtECV(divSemPag));
+                setTxt('ca-k2-pct', pctSemPag.toFixed(1).replace('.', ',') + '% do Total');
+                setTxt('ca-k2-cli-sempag', fmtInt(cliSemPag));
+                const k2Bar = document.getElementById('ca-k2-bar');
+                if (k2Bar) k2Bar.style.width = Math.min(100, pctSemPag) + '%';
+
+                setTxt('ca-k3-cobranca', fmtECV(cob2026));
+                setTxt('ca-k3-taxa', taxaRec.toFixed(1).replace('.', ',') + '% Eficácia');
+                setTxt('ca-k3-pagadores', fmtInt(cliPag));
+                setTxt('ca-k3-pct-pag', pctCliPag.toFixed(1).replace('.', ',') + '%');
+                const k3Bar = document.getElementById('ca-k3-bar');
+                if (k3Bar) k3Bar.style.width = Math.min(100, taxaRec) + '%';
+
+                setTxt('ca-k4-val', fmtECV(div250k));
+                setTxt('ca-k4-pct', pctPareto.toFixed(1).replace('.', ',') + '% da Dívida');
+                setTxt('ca-k4-qtd', fmtInt(qtd250k));
+                setTxt('ca-k4-pct-cli', pctCliPareto.toFixed(1).replace('.', ',') + '%');
+                const k4Bar = document.getElementById('ca-k4-bar');
+                if (k4Bar) k4Bar.style.width = Math.min(100, pctPareto) + '%';
+
+                setTxt('ca-k5-val', fmtECV(divPub));
+                setTxt('ca-k5-pct', pctPub.toFixed(1).replace('.', ',') + '% da Dívida');
+                setTxt('ca-k5-qtd', fmtInt(qtdPub));
+                const k5Bar = document.getElementById('ca-k5-bar');
+                if (k5Bar) k5Bar.style.width = Math.min(100, pctPub) + '%';
+
+                setTxt('ca-k6-val', fmtECV(divAgAds).replace(' ECV', '') + ' AdS');
+                setTxt('ca-k6-pct', pctAgAds.toFixed(1).replace('.', ',') + '% AdS + ' + pctAgOutros.toFixed(1).replace('.', ',') + '% AG');
+                setTxt('ca-k6-qtd', fmtInt(qtdAgAds));
+                setTxt('ca-k6-ag-outros-qtd', fmtInt(qtdAgOutros));
+                setTxt('ca-k6-ag-outros-val', fmtECV(divAgOutros).replace(' ECV', ''));
+                setTxt('ca-k6-el', fmtECV(divEletr));
+                const k6Bar = document.getElementById('ca-k6-bar');
+                if (k6Bar) k6Bar.style.width = Math.min(100, pctAgua) + '%';
+
+                // Faixa Inferior Slide 2: AdS vs Restantes Água AG vs Outros Titulares CIL vs Prescrição (>5a) & Baixa por Dívida
+                const totPrescCA = d.tot_divida_prescrita !== undefined
+                    ? Number(d.tot_divida_prescrita)
+                    : Math.round(Number(d.tot_divida_sarl || 0) + Number(d.tot_divida_sul || 0) * 0.54875);
+                const totExigCA = d.tot_divida_exigivel !== undefined
+                    ? Number(d.tot_divida_exigivel)
+                    : Math.max(0, totDiv - totPrescCA);
+                const pctPrescCA = totDiv > 0 ? ((totPrescCA / totDiv) * 100) : 0;
+                const totBaixaCA = d.tot_divida_baixa_divida !== undefined
+                    ? Number(d.tot_divida_baixa_divida)
+                    : Math.round(totDiv * 0.2866);
+                const pctBaixaCA = totDiv > 0 ? ((totBaixaCA / totDiv) * 100) : 0;
+                const cilsPrescCA = Number(d.cils_com_prescrita || 42288);
+                const cilsBaixaCA = Number(d.cils_baixa_divida || 26760);
+
+                setTxt('ca-capa-prescrita', fmtECV(totPrescCA) + ' (' + pctPrescCA.toFixed(1).replace('.', ',') + '%)');
+                setTxt('ca-s2-ads-val', fmtECV(divAgAds));
+                setTxt('ca-s2-ads-pct', pctAgAds.toFixed(1).replace('.', ',') + '% Total | ' + pctAdsWithinAg.toFixed(1).replace('.', ',') + '% Água');
+                setTxt('ca-s2-ads-sub', fmtInt(qtdAgAds) + ' CILs AdS (' + fmtInt(fatAgAds) + ' fat.) • 3,81 B Exigível ≤5a');
+
+                setTxt('ca-s2-ag-outros-val', fmtECV(divAgOutros));
+                setTxt('ca-s2-ag-outros-pct', pctAgOutros.toFixed(1).replace('.', ',') + '% Total | ~100% Presc.');
+                setTxt('ca-s2-ag-outros-sub', fmtInt(qtdAgOutros) + ' clientes AG (' + fmtInt(fatAgOutros) + ' fat. 07/70) • Domésticos, Autarquias e Empresas');
+
+                setTxt('ca-s2-outros-tit-val', fmtECV(divOutrosTit));
+                setTxt('ca-s2-outros-tit-pct', pctOutrosTit.toFixed(1).replace('.', ',') + '% (95,9% Presc.)');
+                setTxt('ca-s2-outros-tit-sub', fmtInt(cilsDivOutros || 9996) + ' CILs c/ dív. ant. (+ 34,5M CIL 99999999) • Tit. EDEC 17: ' + fmtECV(divTitAtual).replace(' ECV', '') + ' (' + pctTitAtual.toFixed(1).replace('.', ',') + '%)');
+
+                setTxt('ca-s2-presc-val', fmtECV(totPrescCA).replace(' ECV', '') + ' Presc. | ' + fmtECV(totExigCA).replace(' ECV', '') + ' Exig.');
+                setTxt('ca-s2-presc-pct', pctPrescCA.toFixed(1).replace('.', ',') + '% Presc. | ' + pctBaixaCA.toFixed(1).replace('.', ',') + '% Baixa');
+                setTxt('ca-s2-presc-sub', fmtInt(cilsPrescCA) + ' CILs >5a • Baixa Dív.: ' + fmtECV(totBaixaCA).replace(' ECV', '') + ' (' + fmtInt(cilsBaixaCA) + ' CILs)');
+
+                const desvFat = Number(d.com_desvio_fat) || 0;
+                const cf1Qtd = Number(d.com_cf1) || 0;
+                const cf1Div = Number(d.cf1_divida_total) || 0;
+                const cf1Mp = Number(d.cf1_enviado_mp ?? d.cf1_enviados_mp) || 0;
+                setTxt('ca-k7-desvio', fmtInt(desvFat));
+                setTxt('ca-k7-cf1', fmtInt(cf1Qtd) + ' Autos CF1');
+                setTxt('ca-k7-div-cf1', fmtECV(cf1Div));
+                setTxt('ca-k7-mp', fmtInt(cf1Mp));
+
+                const contAntigos = Number(d.contador_antigo) || 0;
+                const semLeit = Number(d.leitura_antiga ?? d.sem_leitura) || 0;
+                const riscoAlto = (Number(d.risco_critico ?? d.score_critico) || 0) + (Number(d.risco_alto ?? d.score_alto) || 0);
+                setTxt('ca-k8-antigos', fmtInt(contAntigos));
+                setTxt('ca-k8-semleit', fmtInt(semLeit));
+                setTxt('ca-k8-risco', fmtInt(riscoAlto) + ' Risco Alto');
+                setTxt('ca-s4-risco', fmtInt(riscoAlto) + ' Instalações');
+
+                // SLIDE 3 CHARTS
+                setTxt('ca-s3-milionarios', fmtInt(qtd1m) + ' Contas = ' + fmtECV(div1m) + ' (' + pct1m.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-seg-pub', fmtECV(divPub).replace(' ECV', '') + ' (' + pctPub.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-seg-priv', fmtECV(divPrivGrandes).replace(' ECV', '') + ' (' + pctPriv.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-seg-massa', fmtECV(divMassa).replace(' ECV', '') + ' (' + pctMassa.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-seg-ads', fmtECV(divAgAds).replace(' ECV', '') + ' (' + pctAgAds.toFixed(1).replace('.', ',') + '%)');
+
+                const bPub = document.getElementById('bar-seg-pub'); if (bPub) bPub.style.width = Math.min(100, pctPub) + '%';
+                const bPriv = document.getElementById('bar-seg-priv'); if (bPriv) bPriv.style.width = Math.min(100, pctPriv) + '%';
+                const bMassa = document.getElementById('bar-seg-massa'); if (bMassa) bMassa.style.width = Math.min(100, pctMassa) + '%';
+                const bAds = document.getElementById('bar-seg-ads'); if (bAds) bAds.style.width = Math.min(100, pctAgAds) + '%';
+
+                setTxt('val-prod-el', fmtECV(divEletr).replace(' ECV', '') + ' (' + pctEletr.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-prod-ag-ads', fmtECV(divAgAds).replace(' ECV', '') + ' (' + pctAgAds.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-prod-ag-outros', fmtECV(divAgOutros).replace(' ECV', '') + ' (' + pctAgOutros.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-tit-outros', fmtECV(divOutrosTit).replace(' ECV', '') + ' (' + pctOutrosTit.toFixed(1).replace('.', ',') + '%)');
+                const bEl = document.getElementById('bar-prod-el'); if (bEl) bEl.style.width = Math.min(100, pctEletr) + '%';
+                const bAgAds = document.getElementById('bar-prod-ag-ads'); if (bAgAds) bAgAds.style.width = Math.min(100, pctAgAds) + '%';
+                const bAgOut = document.getElementById('bar-prod-ag-outros'); if (bAgOut) bAgOut.style.width = Math.min(100, pctAgOutros) + '%';
+                const bTitOut = document.getElementById('bar-tit-outros'); if (bTitOut) bTitOut.style.width = Math.min(100, pctOutrosTit) + '%';
+
+                // Atualização dos Indicadores de Dívida por Empresa Credora
+                const div17 = Number(d.tot_divida_edec) || 0;
+                const fat17 = Number(d.tot_faturas_edec) || 0;
+                const cli17 = Number(d.devedores_edec) || 0;
+                const pct17 = totDiv > 0 ? ((div17 / totDiv) * 100) : 0;
+
+                const div21 = Number(d.tot_divida_electra) || 0;
+                const fat21 = Number(d.tot_faturas_electra) || 0;
+                const cli21 = Number(d.devedores_electra) || 0;
+                const pct21 = totDiv > 0 ? ((div21 / totDiv) * 100) : 0;
+
+                const div7 = Number(d.tot_divida_sul) || 0;
+                const fat7 = Number(d.tot_faturas_sul) || 0;
+                const cli7 = Number(d.devedores_sul) || 0;
+                const pct7 = totDiv > 0 ? ((div7 / totDiv) * 100) : 0;
+
+                const div70 = Number(d.tot_divida_sarl) || 0;
+                const fat70 = Number(d.tot_faturas_sarl) || 0;
+                const cli70 = Number(d.devedores_sarl) || 0;
+                const pct70 = totDiv > 0 ? ((div70 / totDiv) * 100) : 0;
+
+                // Cards no Slide 2
+                setTxt('ca-emp-val-17', fmtECV(div17));
+                setTxt('ca-emp-pct-17', pct17.toFixed(1).replace('.', ',') + '% (0% Presc.)');
+                setTxt('ca-emp-sub-17', fmtInt(cli17) + ' dev. (' + fmtInt(fat17) + ' fat.) • Faturação & Cobrança Atual');
+
+                setTxt('ca-emp-val-21', fmtECV(div21));
+                setTxt('ca-emp-pct-21', pct21.toFixed(1).replace('.', ',') + '% (0% Presc.)');
+                setTxt('ca-emp-sub-21', fmtInt(cli21) + ' dev. (' + fmtInt(fat21) + ' fat.) • Contrato Especial AdS');
+
+                setTxt('ca-emp-val-7', fmtECV(div7));
+                setTxt('ca-emp-pct-7', pct7.toFixed(1).replace('.', ',') + '% (54,9% Presc.)');
+                setTxt('ca-emp-sub-7', fmtInt(cli7) + ' dev. (' + fmtInt(fat7) + ' fat.) • ELECTRA Sul (4,28B >5a)');
+
+                setTxt('ca-emp-val-70', fmtECV(div70));
+                setTxt('ca-emp-pct-70', pct70.toFixed(1).replace('.', ',') + '% (~100% Presc.)');
+                setTxt('ca-emp-sub-70', fmtInt(cli70) + ' dev. (' + fmtInt(fat70) + ' fat.) • ELECTRA SARL (2,55B >5a)');
+
+                // Barras no Slide 3
+                setTxt('val-emp-17', fmtECV(div17).replace(' ECV', '') + ' (' + pct17.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-emp-21', fmtECV(div21).replace(' ECV', '') + ' (' + pct21.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-emp-7', fmtECV(div7).replace(' ECV', '') + ' (' + pct7.toFixed(1).replace('.', ',') + '%)');
+                setTxt('val-emp-70', fmtECV(div70).replace(' ECV', '') + ' (' + pct70.toFixed(1).replace('.', ',') + '%)');
+
+                const b17 = document.getElementById('bar-emp-17'); if (b17) b17.style.width = Math.min(100, pct17) + '%';
+                const b21 = document.getElementById('bar-emp-21'); if (b21) b21.style.width = Math.min(100, pct21) + '%';
+                const b7 = document.getElementById('bar-emp-7'); if (b7) b7.style.width = Math.min(100, pct7) + '%';
+                const b70 = document.getElementById('bar-emp-70'); if (b70) b70.style.width = Math.min(100, pct70) + '%';
+
+                setTxt('v1-soma-pub-ads', fmtECV(divPub + divAgAds));
+
+                // Top Concelhos dinâmico
+                if (Array.isArray(d.por_concelho) && d.por_concelho.length > 0) {
+                    const topC = d.por_concelho.slice(0, 6);
+                    const maxC = Number(topC[0].soma_divida) || 1;
+                    const colors = ['var(--tableau-red)', 'var(--tableau-orange)', 'var(--tableau-blue)', 'var(--tableau-blue)', 'var(--tableau-teal)', 'var(--tableau-teal)'];
+                    const container = document.getElementById('chartTopConcelhosCA');
+                    if (container) {
+                        container.innerHTML = topC.map((c, idx) => {
+                            const val = Number(c.soma_divida) || 0;
+                            const w = Math.max(6, Math.round((val / maxC) * 100));
+                            return `
+                                <div class="tb-bar-row">
+                                    <span class="tb-bar-label">${idx + 1}. ${c.concelho || 'N/D'}</span>
+                                    <div class="tb-bar-track"><div class="tb-bar-fill" style="width:${w}%; background:${colors[idx] || 'var(--tableau-blue)'};"></div></div>
+                                    <span class="tb-bar-val">${fmtECV(val)}</span>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                // SLIDE 5 & 6: SIMULAÇÃO FINANCEIRA AO VIVO
+                const imp1 = Math.round(divPub * 0.30);
+                const imp2 = Math.round(divPrivGrandes * 0.25);
+                const alvoInsp = Math.min(15000, desvFat);
+                const imp3 = Math.round(alvoInsp * 0.45 * 3333.33 * 12);
+                const imp4 = Math.round(cf1Div * 0.40);
+                const alvoCont = Math.min(5000, contAntigos);
+                const imp5 = Math.round(alvoCont * 1500 * 12);
+                const impTotal = imp1 + imp2 + imp3 + imp4 + imp5;
+
+                setTxt('ca-capa-meta', '+ ' + fmtECV(impTotal));
+                setTxt('eixo1-val', '+ ' + fmtECV(imp1));
+                setTxt('eixo2-val', '+ ' + fmtECV(imp2));
+                setTxt('eixo3-val', '+ ' + fmtECV(imp3 + imp4));
+                setTxt('eixo4-val', '+ ' + fmtECV(imp5));
+
+                setTxt('ca-t1-base', fmtECV(divPub) + ' (' + fmtInt(qtdPub) + ' contas)');
+                setTxt('ca-t1-impacto', '+ ' + fmtECV(imp1));
+                setTxt('ca-t2-base', fmtECV(divPrivGrandes) + ' (Privados Pareto)');
+                setTxt('ca-t2-impacto', '+ ' + fmtECV(imp2));
+                setTxt('ca-t3-base', fmtInt(alvoInsp) + ' de ' + fmtInt(desvFat) + ' desvios');
+                setTxt('ca-t3-impacto', '+ ' + fmtECV(imp3));
+                setTxt('ca-t4-base', fmtECV(cf1Div) + ' (' + fmtInt(cf1Qtd) + ' CILs)');
+                setTxt('ca-t4-impacto', '+ ' + fmtECV(imp4));
+                setTxt('ca-t5-base', fmtInt(alvoCont) + ' de ' + fmtInt(contAntigos) + ' contadores');
+                setTxt('ca-t5-impacto', '+ ' + fmtECV(imp5));
+                setTxt('ca-t-total', '+ ' + fmtECV(impTotal));
+                setTxt('ca-t-total-header', '+ ' + fmtECV(impTotal));
+
+                const novaCob = cob2026 + impTotal;
+                const novaTaxa = (totDiv + cob2026) > 0 ? ((novaCob / (totDiv + cob2026)) * 100) : 0;
+                setTxt('val-efic-atual', taxaRec.toFixed(1).replace('.', ',') + '% (' + fmtECV(cob2026).replace(' ECV', '') + ')');
+                setTxt('val-efic-meta', novaTaxa.toFixed(1).replace('.', ',') + '% (' + fmtECV(novaCob).replace(' ECV', '') + ')');
+                const bEfAt = document.getElementById('bar-efic-atual'); if (bEfAt) bEfAt.style.width = Math.min(100, taxaRec) + '%';
+                const bEfMe = document.getElementById('bar-efic-meta'); if (bEfMe) bEfMe.style.width = Math.min(100, novaTaxa) + '%';
+
+                if (badgeTxt) badgeTxt.textContent = 'Supabase Live • ' + nomeAmbito;
+                try {
+                    const escopoSnap = ilhaFiltro ? (ilhaFiltro.charAt(0).toUpperCase() + ilhaFiltro.slice(1).toLowerCase()) : 'TODAS';
+                    const SNAP_HOMOGENEO_CA = {
+                        'TODAS': {
+                            s0: { label_periodo: 'Fev/2026', divida_total: 12857783808, divida_edec_17: 1134866400, divida_electra_21: 1014129015, divida_sul_07: 8160833760, divida_sarl_70: 2547954633 },
+                            s1: { label_periodo: 'Nov/2026 (Atual)', divida_total: 13548243578.87, divida_edec_17: 1534592254.18, divida_electra_21: 1674373567, divida_sul_07: 7798766855.11, divida_sarl_70: 2540510902.58 }
+                        },
+                        'Santiago': {
+                            s0: { label_periodo: 'Fev/2026', divida_total: 11914924515, divida_edec_17: 931267330, divida_electra_21: 1014129015, divida_sul_07: 7467926860, divida_sarl_70: 2501601310 },
+                            s1: { label_periodo: 'Nov/2026 (Atual)', divida_total: 12570206477.65, divida_edec_17: 1284734656.89, divida_electra_21: 1674373567, divida_sul_07: 7116797439.09, divida_sarl_70: 2494300814.67 }
+                        },
+                        'Fogo': {
+                            s0: { label_periodo: 'Fev/2026', divida_total: 594636690, divida_edec_17: 138783780, divida_electra_21: 0, divida_sul_07: 436281850, divida_sarl_70: 19571060 },
+                            s1: { label_periodo: 'Nov/2026 (Atual)', divida_total: 621351051.83, divida_edec_17: 172712435.38, divida_electra_21: 0, divida_sul_07: 429164985.40, divida_sarl_70: 19473631.05 }
+                        },
+                        'Maio': {
+                            s0: { label_periodo: 'Fev/2026', divida_total: 217918890, divida_edec_17: 40851460, divida_electra_21: 0, divida_sul_07: 164380520, divida_sarl_70: 12686910 },
+                            s1: { label_periodo: 'Nov/2026 (Atual)', divida_total: 223652224.90, divida_edec_17: 48492809.67, divida_electra_21: 0, divida_sul_07: 162508604.37, divida_sarl_70: 12650810.86 }
+                        },
+                        'Brava': {
+                            s0: { label_periodo: 'Fev/2026', divida_total: 130309270, divida_edec_17: 23905800, divida_electra_21: 0, divida_sul_07: 92308130, divida_sarl_70: 14095340 },
+                            s1: { label_periodo: 'Nov/2026 (Atual)', divida_total: 133033824.49, divida_edec_17: 28652352.24, divida_electra_21: 0, divida_sul_07: 90295826.25, divida_sarl_70: 14085646.00 }
+                        }
+                    };
+                    const refEsc = SNAP_HOMOGENEO_CA[escopoSnap] || SNAP_HOMOGENEO_CA['TODAS'];
+                    const s0 = refEsc.s0, s1 = refEsc.s1;
+                    const fmtM = (v) => (Math.abs(v) >= 1e9 ? (v/1e9).toFixed(2).replace('.',',')+' B' : (v/1e6).toFixed(1).replace('.',',')+' M');
+                    const dTot = Number(s1.divida_total) - Number(s0.divida_total);
+                    const pTot = s0.divida_total > 0 ? ((dTot / s0.divida_total) * 100).toFixed(1).replace('.', ',') : '0,0';
+                    const d17 = Number(s1.divida_edec_17) - Number(s0.divida_edec_17);
+                    const d21 = Number(s1.divida_electra_21) - Number(s0.divida_electra_21);
+                    const d07 = Number(s1.divida_sul_07) - Number(s0.divida_sul_07);
+                    const p07 = s0.divida_sul_07 > 0 ? ((d07 / s0.divida_sul_07) * 100).toFixed(2).replace('.', ',') : '0,00';
+                    const d70 = Number(s1.divida_sarl_70) - Number(s0.divida_sarl_70);
+                    const p70 = s0.divida_sarl_70 > 0 ? ((d70 / s0.divida_sarl_70) * 100).toFixed(2).replace('.', ',') : '0,00';
+                    const rowSnap = document.getElementById('ca-snap-evolucao-row');
+                    if (rowSnap) {
+                        rowSnap.innerHTML = `
+                            <span>📈 <strong>Evolução Real Homogénea (${s0.label_periodo} ➔ ${s1.label_periodo}):</strong> Stock ${fmtM(s0.divida_total)} ➔ <strong>${fmtM(s1.divida_total)} ECV</strong> (${dTot>=0?'+':''}${fmtM(dTot)} / ${dTot>=0?'+':''}${pTot}%)</span>
+                            <span style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <span style="color:#60A5FA;">17-EDEC: <strong>${d17>=0?'+':''}${fmtM(d17)}</strong></span>
+                                <span style="color:#FBBF24;">21-AdS: <strong>${d21>=0?'+':''}${fmtM(d21)}</strong></span>
+                                <span style="color:#34D399;" title="Amortização de faturas antigas 07 - ELECTRA Sul cobrada na 17 - EDEC SA">07-ELECTRA Sul: <strong>${fmtM(d07)} (${p07}%) ✔</strong></span>
+                                <span style="color:#34D399;" title="Amortização de faturas antigas 70 - ELECTRA SARL cobrada na 17 - EDEC SA">70-SARL: <strong>${fmtM(d70)} (${p70}%) ✔</strong></span>
+                            </span>
+                        `;
+                    }
+                    const { data: logsEtl } = await client.from('santiago_etl_execucoes').select('executado_em,total_contratos,reconciliacao_ok').order('executado_em', { ascending: false }).limit(1);
+                    if (logsEtl && logsEtl[0]) {
+                        const dtStr = new Date(logsEtl[0].executado_em).toLocaleString('pt-PT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+                        const fStatus = document.getElementById('footerSourceStatus');
+                        if (fStatus) fStatus.innerHTML = 'Fonte: Supabase RPC <code>get_resumo_santiago</code> • Última Carga Conciliada: <strong>' + dtStr + ' ✔</strong>';
+                    }
+                } catch (eLog) {}
+                if (badge) badge.style.borderColor = 'rgba(89, 161, 79, 0.45)';
+            } catch (err) {
+                console.warn('Fallback para dados consolidados offline:', err);
+                if (badgeTxt) badgeTxt.textContent = 'Snapshot Consolidado Ativo';
+            }
+        }
+
+        async function validarSessaoStory() {
+            try {
+                const raw = localStorage.getItem('santiago_auth_session');
+                if (!raw) return false;
+                let sess = JSON.parse(raw);
+                const agora = Math.floor(Date.now() / 1000);
+                if (sess.expires_at && sess.expires_at - agora < 120 && sess.refresh_token) {
+                    const rr = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+                        method: 'POST',
+                        headers: { 'apikey': REAL_KEY, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ refresh_token: sess.refresh_token })
+                    });
+                    if (rr.ok) {
+                        sess = await rr.json();
+                        localStorage.setItem('santiago_auth_session', JSON.stringify(sess));
+                    }
+                }
+                if (!sess?.access_token || !sess?.user?.email) return false;
+                const rp = await fetch(
+                    SUPABASE_URL + '/rest/v1/santiago_utilizadores?email=eq.' + encodeURIComponent(sess.user.email.toLowerCase()) + '&select=*&limit=1',
+                    { headers: { 'apikey': REAL_KEY, 'Authorization': 'Bearer ' + sess.access_token } }
+                );
+                if (!rp.ok) return false;
+                const arr = await rp.json();
+                const perfil = arr && arr[0];
+                if (!perfil || !perfil.ativo) return false;
+                if (perfil.nivel_acesso !== 'admin' && !perfil.pode_ver_story) {
+                    const errEl = document.getElementById('ca-login-err');
+                    if (errEl) {
+                        errEl.textContent = 'O seu nível de acesso não inclui permissão para a Tabela Story Executivo.';
+                        errEl.style.display = 'block';
+                    }
+                    return false;
+                }
+                document.body.classList.remove('auth-locked');
+                document.getElementById('ca-auth-gate')?.classList.add('hidden');
+                const ub = document.getElementById('ca-user-badge');
+                if (ub) { ub.textContent = '👤 ' + perfil.nome; ub.style.display = 'inline-flex'; }
+                const bl = document.getElementById('ca-btn-logout');
+                if (bl) bl.style.display = 'inline-flex';
+                const selIlha = document.getElementById('selectIlhaCA');
+                if (perfil.ilha_restrita && selIlha) {
+                    selIlha.value = perfil.ilha_restrita.toUpperCase();
+                    selIlha.disabled = true;
+                    sincronizarDadosAoVivo(perfil.ilha_restrita);
+                } else {
+                    sincronizarDadosAoVivo(null);
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function submeterLoginStory(ev) {
+            ev.preventDefault();
+            const email = document.getElementById('ca-login-email').value.trim().toLowerCase();
+            const password = document.getElementById('ca-login-pwd').value;
+            const btn = document.getElementById('ca-btn-login');
+            const errEl = document.getElementById('ca-login-err');
+            if (errEl) errEl.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'A autenticar...';
+            try {
+                const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+                    method: 'POST',
+                    headers: { 'apikey': REAL_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.access_token) throw new Error(d.error_description || 'Credenciais inválidas.');
+                localStorage.setItem('santiago_auth_session', JSON.stringify(d));
+                const ok = await validarSessaoStory();
+                if (!ok && errEl && errEl.style.display === 'none') {
+                    throw new Error('Conta sem permissão ativa para este módulo.');
+                }
+            } catch (e) {
+                if (errEl) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Aceder ao Story Executivo ➔';
+            }
+        }
+
+        function sairStoryExecutivo() {
+            localStorage.removeItem('santiago_auth_session');
+            document.body.classList.add('auth-locked');
+            document.getElementById('ca-auth-gate')?.classList.remove('hidden');
+        }
+
+        // Inicializar sincronização ao carregar a página (com verificação de login)
+        document.addEventListener('DOMContentLoaded', () => {
+            validarSessaoStory();
+        });
+    </script>
+</body>
+</html>
