@@ -620,7 +620,7 @@
 
       try {
         const faixa = document.getElementById("div-faixa")?.value || "todas";
-        let faixaRpc = "gt0";
+        let faixaRpc = null;
         let estCtrRpc = null;
         let buscaRpc = infoBusca.texto || null;
         let tipoBuscaRpc = infoBusca.modo || "tudo";
@@ -631,20 +631,12 @@
         else if (faixa === "10k") faixaRpc = "gte10000";
         else if (faixa === "ate10k") faixaRpc = "ate10k";
         else if (faixa === "outros_tit") faixaRpc = "outros_tit";
-        else if (faixa === "prescrita") faixaRpc = window.HAS_PRESCRICAO_COLS ? "prescrita" : "gt0";
-        else if (faixa === "exigivel") faixaRpc = window.HAS_PRESCRICAO_COLS ? "exigivel" : "gt0";
-        else if (faixa === "baixa_divida") {
-          faixaRpc = window.HAS_PRESCRICAO_COLS ? "baixa_divida" : "gt0";
-          if (!window.HAS_PRESCRICAO_COLS) estCtrRpc = "Baixa por Dívida";
-        } else if (faixa === "cil_99999999") {
-          faixaRpc = window.HAS_PRESCRICAO_COLS ? "cil_99999999" : "gt0";
-          if (!window.HAS_PRESCRICAO_COLS) {
-            buscaRpc = "99999999";
-            tipoBuscaRpc = "cil";
-          }
-        }
+        else if (faixa === "prescrita") faixaRpc = "prescrita";
+        else if (faixa === "exigivel") faixaRpc = "exigivel";
+        else if (faixa === "baixa_divida") faixaRpc = "baixa_divida";
+        else if (faixa === "cil_99999999") faixaRpc = "cil_99999999";
 
-        const pDividaRpc = qtdFat ? `${faixaRpc}|${qtdFat}` : faixaRpc;
+        const pDividaRpc = qtdFat ? `${faixaRpc || "gt0"}|${qtdFat}` : faixaRpc;
 
         const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_resumo_santiago`, {
           method: "POST",
