@@ -855,6 +855,7 @@
           <label>Prioridade Vistoria (P1 a P5)</label>
           <select id="f-prioridade" class="select-ctrl" onchange="aplicarFiltros(1)" title="Classificação por urgência de fiscalização">
             <option value="">Todas as Prioridades</option>
+            <option value="PROG_X">📋 Marcados p/ Brigada (prog)</option>
             <option value="P1">🚨 P1 • Emergencial 24h (⭐⭐⭐⭐⭐)</option>
             <option value="P2">🔥 P2 • Crítico 72h (⭐⭐⭐⭐)</option>
             <option value="P3">⚠️ P3 • Alta Prioridade 7d (⭐⭐⭐)</option>
@@ -1045,6 +1046,7 @@
             <span id="lbl-titulo-mapa">🌍 Mapa Georreferenciado de Risco de Perdas (Região Sul)</span>
           </div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button id="m1-badge-prog" class="btn" style="padding:2px 8px; font-size:10.5px; font-family:var(--font-mono);" onclick="toggleBrigadaMod1()" title="Filtrar apenas CILs marcados para Brigada">📋 Brigada: 0 CILs</button>
             <span class="panel-badge" id="map-count-badge">Carregando mapa...</span>
             <select id="map-limit" class="select-ctrl" style="width:auto; padding:2px 6px; font-size:11px; height:24px; font-family:var(--font-mono);" onchange="carregarMapaFiltrado(ultimoTokenFiltro)" title="Limite de alvos georreferenciados no mapa">
               <option value="2000" selected>Top 2.000 Georref.</option>
@@ -1052,10 +1054,14 @@
               <option value="15000">Top 15.000 Georref.</option>
               <option value="100000">Todos os Georref.</option>
             </select>
-            <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="alternarCamadaMapa()">🛰️ Satélite / Escuro</button>
+            <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="alternarCamadaMapa()">🛰️ Satélite / Ruas</button>
           </div>
         </div>
         <div id="santiago-map"></div>
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:6px 10px; font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+          <span><b>Pontos CIL (Canvas):</b> <span style="color:#EF4444;">● Crítico</span> · <span style="color:#F59E0B;">● Alto</span> · <span style="color:#06B6D4;">● Médio</span> · <span style="color:#10B981;">● Baixo</span></span>
+          <span><b>Polígonos PT (% Risco):</b> <span style="color:#10B981;">■ &lt;15%</span> · <span style="color:#38BDF8;">■ 15–29%</span> · <span style="color:#F59E0B;">■ 30–44%</span> · <span style="color:#EF4444;">■ ≥45%</span></span>
+        </div>
       </div>
 
       <!-- BREAKDOWN BY UNIDADE COMERCIAL -->
@@ -1092,6 +1098,7 @@
         <table class="scada-table">
           <thead>
             <tr>
+              <th style="text-align:center; width:52px;" title="Marcar para Brigada de Terreno">Brigada</th>
               <th style="min-width:130px;">Prioridade Vistoria</th>
               <th style="text-align:right; min-width:110px;">Perda Est. (ECV/mês)</th>
               <th>Score / Risco</th>
@@ -1155,7 +1162,8 @@
             </p>
           </div>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button id="m3-badge-prog" class="btn" onclick="toggleBrigadaMod3()" style="font-family:var(--font-mono); font-size:11px;" title="Clique para filtrar apenas CILs marcados para Piquete / Brigada">📋 Brigada: 0 CILs</button>
           <button class="btn" onclick="resetarFiltrosDivida()">↺ Limpar Filtros</button>
           <button class="btn btn-amber" onclick="exportarCSVDivida()">⬇ Exportar Base Devedores (CSV)</button>
         </div>
@@ -1802,33 +1810,59 @@
       </section>
 
 
-      <!-- VISÃO DE INTELIGÊNCIA DE DISTRIBUIÇÃO (CONCELHOS & TOP PTS) -->
-      <section class="middle-grid" style="grid-template-columns: 1.15fr 1fr; margin-bottom: 18px;">
-        <!-- Distribuição por Concelho -->
-        <div class="panel-box">
+      <!-- VISÃO DE INTELIGÊNCIA GEOESPACIAL (MAPA POLÍGONOS + CONCELHOS & TOP PTS) -->
+      <section style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; margin-bottom:18px;">
+        <!-- Mapa GIS de Dívida, Polígonos PT e Devedores CIL -->
+        <div class="canvas-3d-box">
           <div class="panel-header">
             <div class="panel-title">
-              <span class="icon">📍</span>
-              Concentração &amp; Eficácia por Concelho (Unidades)
+              <span>🛰️</span> Mapa Geoespacial de Dívida, Polígonos PT &amp; Alvos de Piquete
             </div>
-            <span class="panel-badge" id="badge-concelhos-total">Região Sul (4 Ilhas)</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="panel-badge" id="m3-map-badge">--</span>
+              <select id="m3-map-limit" class="select-ctrl" style="width:auto; padding:2px 6px; font-size:11px; height:24px; font-family:var(--font-mono);" onchange="carregarMapaDividaMod3(tokenFiltroDivida)">
+                <option value="2500" selected>Top 2.500 Devedores</option>
+                <option value="5000">Top 5.000 Devedores</option>
+                <option value="15000">Top 15.000 Devedores</option>
+              </select>
+              <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="alternarCamadaMapaMod3()">🗺️ Ruas / Satélite</button>
+              <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="centrarMapaMod3()">↺ Centrar</button>
+            </div>
           </div>
-          <div class="ranking-list" id="lista-unidades-divida" style="max-height: 250px;">
-            <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando distribuição por concelho...</div>
+          <div id="map-mod3-divida" style="height:460px; position:relative; z-index:1;"></div>
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:7px 12px; font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <span><b>Devedores CIL:</b> <span style="color:#EF4444;">● ≥250k</span> · <span style="color:#F59E0B;">● 50–250k</span> · <span style="color:#38BDF8;">● 15–50k</span> · <span style="color:#10B981;">● &lt;15k</span></span>
+            <span><b>Polígonos PT (Dív. Exig.):</b> <span style="color:#10B981;">■ &lt;5M</span> · <span style="color:#38BDF8;">■ 5–15M</span> · <span style="color:#F59E0B;">■ 15–35M</span> · <span style="color:#EF4444;">■ ≥35M</span></span>
           </div>
         </div>
 
-        <!-- Top Postos de Transformação (PTs) com Maior Dívida -->
-        <div class="panel-box">
-          <div class="panel-header">
-            <div class="panel-title">
-              <span class="icon">⚡</span>
-              Top Postos de Transformação (PTs) com Maior Dívida
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <!-- Distribuição por Concelho -->
+          <div class="panel-box">
+            <div class="panel-header">
+              <div class="panel-title">
+                <span class="icon">📍</span>
+                Concentração por Concelho (Clique p/ Alternar)
+              </div>
+              <span class="panel-badge" id="badge-concelhos-total">Região Sul (4 Ilhas)</span>
             </div>
-            <span class="panel-badge" style="color:var(--accent-amber);" id="badge-pts-criticos">Foco Operacional</span>
+            <div class="ranking-list" id="lista-unidades-divida" style="max-height: 205px;">
+              <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando distribuição por concelho...</div>
+            </div>
           </div>
-          <div class="ranking-list" id="lista-pts-divida" style="max-height: 250px;">
-            <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando PTs críticos da Região Sul...</div>
+
+          <!-- Top Postos de Transformação (PTs) com Maior Dívida -->
+          <div class="panel-box">
+            <div class="panel-header">
+              <div class="panel-title">
+                <span class="icon">⚡</span>
+                Top PTs com Maior Dívida (Clique p/ Isolar PT)
+              </div>
+              <span class="panel-badge" style="color:var(--accent-amber);" id="badge-pts-criticos">Foco Operacional</span>
+            </div>
+            <div class="ranking-list" id="lista-pts-divida" style="max-height: 205px;">
+              <div style="text-align:center; padding:24px; color:var(--text-muted);">Carregando PTs críticos da Região Sul...</div>
+            </div>
           </div>
         </div>
       </section>
@@ -1938,6 +1972,7 @@
             <label>Valor / Prescrição / Titularidade</label>
             <select id="div-faixa" class="select-ctrl" onchange="aplicarFiltrosDivida(1)">
               <option value="todas">Qualquer Valor (&gt; 0 ECV)</option>
+              <option value="prog_x">📋 Marcados p/ Piquete / Brigada (prog)</option>
               <option value="prescrita">⏳ Com Dívida Prescrita (&gt; 5 Anos)</option>
               <option value="exigivel">✅ Com Dívida Exigível (≤ 5 Anos)</option>
               <option value="baixa_divida">🔌 Com Baixa por Dívida (ESTCTR 25)</option>
@@ -2011,6 +2046,7 @@
           <table class="telemetry-table">
             <thead>
               <tr>
+                <th style="text-align:center; width:52px;" title="Marcar para Piquete / Brigada">PIQUETE</th>
                 <th>CIL</th>
                 <th>ID CLIENTE</th>
                 <th>NOME DO CLIENTE</th>
@@ -2059,17 +2095,20 @@
             </p>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <select id="mod2-trimestre" class="select-ctrl" style="min-width:190px;" onchange="mudarTrimestreBalancoPT(this.value)">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="m2-badge-prog" class="btn" onclick="selecionarModulo('mod1'); toggleBrigadaMod1();" style="font-family:var(--font-mono); font-size:11px;" title="CILs marcados para Brigada">📋 Brigada: 0 CILs</button>
+          <select id="m2-filtro-uni" class="select-ctrl" style="min-width:155px;" onchange="aoMudarUnidadeMod2()">
+            <option value="">Todas Unidades</option>
+          </select>
+          <input type="text" id="m2-filtro-busca" class="input-ctrl mono" placeholder="Filtrar PT ou Local..." oninput="aplicarFiltrosBalancoPT(true)" style="width:155px;" />
+          <select id="mod2-trimestre" class="select-ctrl" style="min-width:170px;" onchange="mudarTrimestreBalancoPT(this.value)">
             <option value="2026-T3">3º Trim 2026 (Jul–Set)</option>
             <option value="2026-T2">2º Trim 2026 (Abr–Jun)</option>
             <option value="2026-T1">1º Trim 2026 (Jan–Mar)</option>
           </select>
-          <button class="btn" onclick="resetarCamera3D()" title="Recentrar o mapa em todos os PTs medidos">
-            ↺ Centrar Mapa
-          </button>
+          <button class="btn" onclick="limparFiltrosMod2()" title="Limpar filtros e centrar ilha">🧹 Limpar</button>
           <button class="btn btn-amber" onclick="selecionarModulo('mod1')" title="Ver contratos associados na Triagem">
-            📊 Ir para Triagem de Contratos
+            📊 Triagem
           </button>
         </div>
       </div>
@@ -2122,12 +2161,9 @@
             </div>
           </div>
           <div class="canvas-3d-viewport" id="map-mod2-pts" style="height:520px; position:relative; z-index:1;"></div>
-          <div style="display:flex; gap:14px; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
-            <span style="font-weight:700;">Severidade da Perda:</span>
-            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#59A14F; margin-right:4px;"></span>Normal (&lt; 15%)</span>
-            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#F28E2B; margin-right:4px;"></span>Alerta (15%–30%)</span>
-            <span><span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#E15759; margin-right:4px;"></span>Crítico (&gt; 30%)</span>
-            <span style="margin-left:auto; color:var(--text-muted);">Clique num polígono para inspecionar o PT</span>
+          <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <span><b>Consumidores CIL (Canvas):</b> <span style="color:#EF4444;">● Score ≥75</span> · <span style="color:#F59E0B;">● 50–74</span> · <span style="color:#38BDF8;">● 25–49</span> · <span style="color:#10B981;">● &lt;25</span></span>
+            <span><b>Polígonos PT (PNT %):</b> <span style="color:#10B981;">■ &lt;15%</span> · <span style="color:#38BDF8;">■ 15–29%</span> · <span style="color:#F59E0B;">■ 30–44%</span> · <span style="color:#EF4444;">■ ≥45%</span></span>
           </div>
         </div>
 
@@ -2268,6 +2304,7 @@
             <table>
               <thead>
                 <tr>
+                  <th style="text-align:center; width:50px;">Brigada</th>
                   <th>CIL</th>
                   <th>Cliente</th>
                   <th>Tar.</th>
@@ -2513,6 +2550,7 @@
           <select id="os5-filtro-segmento" class="select-ctrl" onchange="aplicarFiltrosOrdensServico()">
             <option value="TODOS">Todos os Segmentos de Consumidor</option>
           </select>
+          <button id="m5-badge-prog" class="btn" onclick="toggleBrigadaOS5()" style="font-family:var(--font-mono); font-size:11px;" title="Filtrar apenas alvos marcados para Brigada">📋 Brigada: 0 CILs</button>
           <button class="btn" onclick="limparFiltrosOrdensServico()" title="Repor filtros da Aba 5">🧹 Limpar</button>
           <span id="os5-sync-status" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">--</span>
           <button class="btn" onclick="carregarDadosOrdensServico(true)">↻ Atualizar</button>
@@ -2707,6 +2745,30 @@
               <tbody id="os5-tbody-mes"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      <!-- MAPA GIS DAS FILAS OPERACIONAIS DE OS (POLÍGONOS PT + ALVOS CIL CANVAS) -->
+      <div style="display:grid; grid-template-columns: 1.45fr 1fr; gap:14px;">
+        <div class="canvas-3d-box">
+          <div class="panel-header">
+            <div class="panel-title"><span>🛰️</span> Mapa Geoespacial das Filas Operacionais de OS &amp; Polígonos PT</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="panel-badge" id="os5-map-badge">--</span>
+              <button class="btn" onclick="alternarCamadaMapaOS5()" style="padding:4px 10px; font-size:11px;">🗺️ Ruas / Satélite</button>
+              <button class="btn" onclick="centrarMapaOS5()" style="padding:4px 10px; font-size:11px;">↺ Centrar</button>
+            </div>
+          </div>
+          <div id="map-mod5-os" style="height:390px; position:relative; z-index:1;"></div>
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 14px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <span><b>Fila Ativa (Canvas):</b> <span style="color:#EF4444;">● Corte OP</span> · <span style="color:#A78BFA;">● Fuga s/ RX0</span> · <span style="color:#F59E0B;">● Autoconexão</span></span>
+            <span><b>Polígonos PT (Backlog OP):</b> <span style="color:#10B981;">■ &lt;8</span> · <span style="color:#38BDF8;">■ 8–24</span> · <span style="color:#F59E0B;">■ 25–59</span> · <span style="color:#EF4444;">■ ≥60</span></span>
+          </div>
+        </div>
+
+        <div class="panel-box" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div class="panel-title"><span>⚡</span> Top PTs com Maior Backlog de Corte OP (Clique p/ Alternar)</div>
+          <div id="os5-ranking-pts" style="display:flex; flex-direction:column; gap:8px; max-height:385px; overflow-y:auto;"></div>
         </div>
       </div>
 
