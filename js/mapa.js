@@ -1,15 +1,20 @@
     // =========================================================================
-    // MÓDULO 2: GOOGLE MAPS + POLÍGONOS REAIS DOS PTs MEDIDOS (SL7000)
+    // MÓDULO 2: GOOGLE MAPS + POLÍGONOS SEMAFÓRICOS + CONSUMIDORES CIL (CANVAS)
     // =========================================================================
     let DADOS_PTS_3D = [];
+    let PTS_FILTRADOS_MOD2 = [];
     let BALANCO_TRIMS = {};
     let trimestreAtualPT = "2026-T3";
     let ptSelecionado3D = null;
+    let ptIsoladoMapaMod2 = false;
 
     let mapMod2 = null;
+    let rendererMod2Canvas = null;
     let layerGoogleSat = null;
     let layerGoogleRuas = null;
     let layerPoligonosPT = null;
+    let layerPontosCILMod2 = null;
+    let layerDestaqueMod2 = null;
     let usandoGoogleRuas = false;
     let poligonosPorPT = {};
 
@@ -17,10 +22,10 @@
       trimestreAtualPT = trimCod;
       if (!Object.keys(BALANCO_TRIMS).length) {
         try {
-          const resp = await fetch(
-            `${SUPABASE_URL}/rest/v1/santiago_marts_gold?chave=eq.balanco_pt_trimestral&select=dados`,
-            { headers: HEADERS }
-          );
+          const [resp] = await Promise.all([
+            fetch(`${SUPABASE_URL}/rest/v1/santiago_marts_gold?chave=eq.balanco_pt_trimestral&select=dados`, { headers: HEADERS }),
+            typeof carregarProgContratosSupabase === "function" ? carregarProgContratosSupabase() : Promise.resolve(),
+          ]);
           if (resp.ok) {
             const rows = await resp.json();
             if (rows.length && rows[0].dados?.trimestres) {
@@ -34,20 +39,6 @@
 
       const tri = BALANCO_TRIMS[trimCod];
       if (!tri) return;
-
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt("m2-kpi-pts", `${tri.pts_com_cobertura} de ${tri.pts_medidos}`);
-      setTxt("m2-kpi-pts-sub", `PTs medidos c/ cobertura CL_PT (${tri.label || trimCod})`);
-      setTxt("m2-kpi-inj", `${Number(tri.injetada_mwh || 0).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
-      setTxt("m2-kpi-inj-sub", `Soma nos ${tri.pts_com_cobertura} PTs medidos`);
-      setTxt("m2-kpi-fat", `${Number(tri.faturada_mwh || 0).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
-      setTxt("m2-kpi-fat-sub", `Clientes BT + IP nos ${tri.pts_com_cobertura} PTs`);
-      setTxt("m2-kpi-perda", `${Number(tri.perda_mwh || 0).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${tri.taxa_perda_pct}%)`);
-      setTxt("m2-kpi-perda-sub", `PNT: ${Number(tri.perda_pnt_mwh || 0).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${tri.taxa_pnt_pct || 0}%) • Téc: 5,0%`);
-      const pntMilhoes = Number(tri.prejuizo_pnt_ecv || 0) / 1e6;
-      const totMilhoes = Number(tri.prejuizo_total_ecv || 0) / 1e6;
-      setTxt("m2-kpi-fin", `~${pntMilhoes.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV`);
-      setTxt("m2-kpi-fin-sub", `Perda Total: ~${totMilhoes.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV / trim.`);
 
       const recBar = document.getElementById("m2-reconciliacao-bar");
       if (recBar && tri.reconciliacao) {
@@ -63,12 +54,21 @@
         `;
       }
 
+      // Preservar cils_geo do T3 também quando se navega para T1/T2
+      const mapaGeoT3 = {};
+      ((BALANCO_TRIMS["2026-T3"] || {}).pts || []).forEach(p3 => {
+        if (p3.pt && Array.isArray(p3.cils_geo) && p3.cils_geo.length) {
+          mapaGeoT3[p3.pt] = p3.cils_geo;
+        }
+      });
+
       DADOS_PTS_3D = (tri.pts || [])
         .filter(p => p.status !== "sem_cobertura" && p.injetada_kwh > 0)
         .map(p => ({
           id: p.pt,
           nome: p.localidade || p.pt,
-          concelho: p.localidade || "Santiago",
+          desc_uni: p.desc_uni || "Praia",
+          concelho: p.localidade || p.desc_uni || "Santiago",
           contador: p.contador,
           contador_ip: p.contador_ip || "",
           fat_ip_kwh: Number(p.fat_ip_kwh || 0),
@@ -90,33 +90,49 @@
           divida: Number(p.divida_ecv || 0),
           clientes: Number(p.qtd_clientes || 0),
           qtd_fat_zero: Number(p.qtd_fat_zero || 0),
+          qtd_med_20a: Number(p.qtd_med_20a || 0),
+          qtd_leit_5m: Number(p.qtd_leit_5m || 0),
           consumo_medio_cli_mes: Number(p.consumo_medio_cli_mes || 0),
           qtd_risco_alto: Number(p.qtd_risco_alto || 0),
           insp_total: Number(p.insp_total || 0),
           insp_fraude: Number(p.insp_fraude || 0),
           diagnostico: p.diagnostico || "ok",
           top_cils_risco: p.top_cils_risco || [],
+          cils_geo: (p.cils_geo && p.cils_geo.length) ? p.cils_geo : (mapaGeoT3[p.pt] || []),
           status: p.status,
+          raw: p,
         }));
 
-      ptSelecionado3D = DADOS_PTS_3D[0] || null;
-      popularFiltroSelectPTs();
+      popularFiltrosMod2();
       iniciarMapaGooglePTs();
-      desenharPoligonosPTs();
-      renderizarRankingPTs3D();
-      renderizarMatrizPriorizacaoPTs();
-      if (ptSelecionado3D) atualizarCardPT(ptSelecionado3D);
-      renderizarTabelaCompletaPTs(tri.pts || []);
+      aplicarFiltrosBalancoPT(true);
+    }
+
+    function popularFiltrosMod2() {
+      const selUni = document.getElementById("m2-filtro-uni");
+      if (selUni) {
+        const atualU = selUni.value;
+        const unis = [...new Set(DADOS_PTS_3D.map(p => p.desc_uni).filter(Boolean))].sort();
+        selUni.innerHTML = `<option value="">Todas Unidades (${unis.length})</option>` + unis.map(u => `<option value="${u}">${u}</option>`).join("");
+        if (atualU && unis.includes(atualU)) selUni.value = atualU;
+      }
+      popularFiltroSelectPTs();
     }
 
     function popularFiltroSelectPTs() {
       const sel = document.getElementById("m2-filtro-pt");
       if (!sel) return;
-      const ordenados = [...DADOS_PTS_3D].sort((a, b) => a.id.localeCompare(b.id));
-      sel.innerHTML = ordenados.map(p =>
-        `<option value="${p.id}">${p.id} — ${p.taxa.toFixed(1)}% (${p.clientes} cli.)</option>`
+      const fUni = document.getElementById("m2-filtro-uni")?.value || "";
+      const base = fUni ? DADOS_PTS_3D.filter(p => p.desc_uni === fUni) : DADOS_PTS_3D;
+      const ordenados = [...base].sort((a, b) => a.id.localeCompare(b.id));
+      sel.innerHTML = `<option value="">Todos os PTs (${ordenados.length} visíveis)</option>` + ordenados.map(p =>
+        `<option value="${p.id}">${p.id} — PNT ${p.taxa_pnt.toFixed(1)}% (${p.clientes} cli.)</option>`
       ).join("");
-      if (ptSelecionado3D) sel.value = ptSelecionado3D.id;
+      if (ptIsoladoMapaMod2 && ptSelecionado3D && ordenados.some(x => x.id === ptSelecionado3D.id)) {
+        sel.value = ptSelecionado3D.id;
+      } else {
+        sel.value = "";
+      }
     }
 
     function mudarTrimestreBalancoPT(trimCod) {
@@ -128,7 +144,8 @@
       if (!container || typeof L === "undefined") return;
 
       if (!mapMod2) {
-        mapMod2 = L.map("map-mod2-pts", { zoomControl: true }).setView([15.05, -23.60], 11);
+        rendererMod2Canvas = L.canvas({ padding: 0.5 });
+        mapMod2 = L.map("map-mod2-pts", { zoomControl: true, preferCanvas: true }).setView([15.05, -23.60], 11);
         layerGoogleSat = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
           maxZoom: 20,
           attribution: "Google Satellite Hybrid"
@@ -139,6 +156,8 @@
         });
         layerGoogleSat.addTo(mapMod2);
         layerPoligonosPT = L.featureGroup().addTo(mapMod2);
+        layerPontosCILMod2 = L.featureGroup().addTo(mapMod2);
+        layerDestaqueMod2 = L.featureGroup().addTo(mapMod2);
       }
       setTimeout(() => mapMod2.invalidateSize(), 80);
     }
@@ -155,56 +174,210 @@
       }
     }
 
-    function corPorStatusPT(st) {
-      if (st === "critico") return "#E15759";
-      if (st === "alerta") return "#F28E2B";
-      return "#59A14F";
+    function corPorStatusPT(st, taxaPnt = null) {
+      if (taxaPnt !== null) {
+        if (taxaPnt >= 45) return "#EF4444";
+        if (taxaPnt >= 30) return "#F59E0B";
+        if (taxaPnt >= 15) return "#38BDF8";
+        return "#10B981";
+      }
+      if (st === "critico") return "#EF4444";
+      if (st === "alerta") return "#F59E0B";
+      return "#10B981";
     }
 
-    function desenharPoligonosPTs() {
+    function atualizarKPIsDinamicosMod2() {
+      const tri = BALANCO_TRIMS[trimestreAtualPT];
+      if (!tri) return;
+      const lista = (ptIsoladoMapaMod2 && ptSelecionado3D) ? [ptSelecionado3D] : PTS_FILTRADOS_MOD2;
+      const validos = lista.filter(p => p.perda >= -0.05 * p.injetada);
+      const inj = validos.reduce((s, p) => s + p.injetada, 0);
+      const fat = validos.reduce((s, p) => s + p.faturada, 0);
+      const perda = inj - fat;
+      const tec = inj * 0.05;
+      const pnt = perda - tec;
+      const txPerda = inj > 0 ? ((perda / inj) * 100).toFixed(1) : "0.0";
+      const txPnt = inj > 0 ? ((pnt / inj) * 100).toFixed(1) : "0.0";
+      const prejPntM = Math.max(0, pnt * 1000 * 35.81) / 1e6;
+      const prejTotM = Math.max(0, perda * 1000 * 35.81) / 1e6;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const ctx = (ptIsoladoMapaMod2 && ptSelecionado3D) ? `PT ${ptSelecionado3D.id}` : (document.getElementById("m2-filtro-uni")?.value || `${tri.pts_medidos} medidos`);
+      setTxt("m2-kpi-pts", `${lista.length} PT${lista.length === 1 ? "" : "s"}`);
+      setTxt("m2-kpi-pts-sub", `${ctx} (${tri.label || trimestreAtualPT})`);
+      setTxt("m2-kpi-inj", `${inj.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
+      setTxt("m2-kpi-inj-sub", `Soma nos ${validos.length} PTs filtrados`);
+      setTxt("m2-kpi-fat", `${fat.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
+      setTxt("m2-kpi-fat-sub", `Clientes BT + IP nos PTs filtrados`);
+      setTxt("m2-kpi-perda", `${perda.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${txPerda}%)`);
+      setTxt("m2-kpi-perda-sub", `PNT: ${pnt.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${txPnt}%) • Téc: 5,0%`);
+      setTxt("m2-kpi-fin", `~${prejPntM.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV`);
+      setTxt("m2-kpi-fin-sub", `Perda Total: ~${prejTotM.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV / trim.`);
+    }
+
+    function aplicarFiltrosBalancoPT(autoZoom = true) {
+      const fUni = document.getElementById("m2-filtro-uni")?.value || "";
+      const filtroDiag = document.getElementById("m2-filtro-diag")?.value || "todos";
+      const fBusca = (document.getElementById("m2-filtro-busca")?.value || "").trim().toLowerCase();
+
+      PTS_FILTRADOS_MOD2 = DADOS_PTS_3D.filter(p => {
+        if (fUni && p.desc_uni !== fUni) return false;
+        if (filtroDiag === "critico" && p.status !== "critico") return false;
+        if (filtroDiag === "piora" && !(p.delta_taxa_pp !== null && Number(p.delta_taxa_pp) >= 3.0)) return false;
+        if (filtroDiag === "anomalias" && !["erro_cadastro_neg", "salto_injecao", "ip_zerado", "subfaturacao_extrema"].includes(p.diagnostico)) return false;
+        if (fBusca) {
+          const txt = `${p.id} ${p.nome} ${p.desc_uni} ${p.contador || ""}`.toLowerCase();
+          if (!txt.includes(fBusca)) return false;
+        }
+        return true;
+      });
+
+      if (!ptSelecionado3D || !PTS_FILTRADOS_MOD2.some(p => p.id === ptSelecionado3D.id)) {
+        ptSelecionado3D = PTS_FILTRADOS_MOD2[0] || DADOS_PTS_3D[0] || null;
+        ptIsoladoMapaMod2 = false;
+      }
+
+      popularFiltroSelectPTs();
+      atualizarKPIsDinamicosMod2();
+      desenharPoligonosEConsumidoresMod2(autoZoom);
+      renderizarRankingPTs3D();
+      renderizarMatrizPriorizacaoPTs();
+      if (ptSelecionado3D) atualizarCardPT(ptSelecionado3D);
+      renderizarTabelaCompletaPTs(PTS_FILTRADOS_MOD2.map(x => x.raw));
+    }
+
+    function aoMudarUnidadeMod2() {
+      ptIsoladoMapaMod2 = false;
+      aplicarFiltrosBalancoPT(true);
+    }
+
+    function _popupCILMod2HTML(ptId, c) {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(c.cil));
+      const corSc = c.score_v2 >= 75 ? "#DC2626" : (c.score_v2 >= 50 ? "#D97706" : "#059669");
+      return `
+        <div style="font-family:Segoe UI,sans-serif; font-size:11.5px; line-height:1.45; min-width:235px; color:#0F172A;">
+          <div style="font-weight:800; font-size:12.5px; border-bottom:1px solid #CBD5E1; padding-bottom:4px; margin-bottom:5px;">
+            📍 CIL ${c.cil} • PT ${ptId}
+          </div>
+          <div><b>Cliente:</b> ${c.nome || "--"}</div>
+          <div><b>Tarifa:</b> ${c.tarifa || "--"} • <b>Score v2:</b> <span style="color:${corSc}; font-weight:800;">${c.score_v2}/100</span></div>
+          <div><b>Dívida Total:</b> ${Number(c.divida_ecv || 0).toLocaleString("pt-PT")} ECV</div>
+          ${(c.cea_fraude || 0) > 0 ? `<div style="color:#B91C1C; font-weight:700;">⚡ Auto Fraude CEA: ${c.cea_fraude}x</div>` : ""}
+          ${c.motivos ? `<div style="font-size:10.5px; color:#475569; margin-top:2px;">${c.motivos}</div>` : ""}
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button onclick="alternarProgContratoCIL(${c.cil}, event)" style="flex:1; padding:4px 8px; border-radius:4px; border:1px solid ${marcado ? '#059669' : '#2563EB'}; background:${marcado ? '#10B981' : '#EFF6FF'}; color:${marcado ? '#FFFFFF' : '#1D4ED8'}; font-weight:700; font-size:11px; cursor:pointer;">
+              ${marcado ? "✓ Na Brigada" : "📋 Marcar Brigada"}
+            </button>
+            <button onclick="abrirDossiePorCIL(${c.cil})" style="padding:4px 8px; border-radius:4px; border:none; background:#0F172A; color:#FFFFFF; font-weight:600; font-size:11px; cursor:pointer;">
+              📋 Dossiê
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function desenharPoligonosEConsumidoresMod2(autoZoom = true) {
       if (!mapMod2 || !layerPoligonosPT) return;
       layerPoligonosPT.clearLayers();
+      if (layerPontosCILMod2) layerPontosCILMod2.clearLayers();
       poligonosPorPT = {};
-      const boundsAll = [];
 
-      DADOS_PTS_3D.forEach(pt => {
-        const cor = corPorStatusPT(pt.status);
+      const listaDesenho = (ptIsoladoMapaMod2 && ptSelecionado3D) ? [ptSelecionado3D] : PTS_FILTRADOS_MOD2;
+
+      listaDesenho.forEach(pt => {
+        const ehAtivo = Boolean(ptSelecionado3D && pt.id === ptSelecionado3D.id);
+        const cor = corPorStatusPT(pt.status, pt.taxa_pnt);
         let layer = null;
         if (pt.poligono && pt.poligono.length >= 1 && Array.isArray(pt.poligono[0])) {
           const ehMulti = Array.isArray(pt.poligono[0][0]);
           if (ehMulti || pt.poligono.length >= 3) {
             layer = L.polygon(pt.poligono, {
-              color: cor,
-              weight: 2,
-              opacity: 0.95,
-              fillColor: cor,
-              fillOpacity: 0.30,
+              color: ehAtivo ? "#FFFFFF" : cor,
+              weight: ehAtivo ? 3.5 : 1.8,
+              opacity: ehAtivo ? 0.98 : 0.85,
+              fillColor: ehAtivo ? "#38BDF8" : cor,
+              fillOpacity: ehAtivo ? 0.22 : 0.16,
             });
           }
         }
         if (!layer && pt.lat && pt.lon) {
           layer = L.circle([pt.lat, pt.lon], {
             radius: 120,
-            color: cor,
-            weight: 2,
+            color: ehAtivo ? "#FFFFFF" : cor,
+            weight: ehAtivo ? 3.2 : 2,
             fillColor: cor,
-            fillOpacity: 0.35,
+            fillOpacity: 0.25,
           });
         }
         if (layer) {
           layer.bindTooltip(
-            `<b>${pt.id}</b> (${pt.nome})<br>Perda: <b>${pt.taxa.toFixed(1)}%</b> · Injetada: ${pt.injetada.toFixed(1)} MWh · ${pt.clientes} clientes`,
+            `<b>PT ${pt.id}</b> (${pt.desc_uni} • ${pt.nome})<br>Perda Total: <b>${pt.taxa.toFixed(1)}%</b> • PNT: <b>${pt.taxa_pnt.toFixed(1)}%</b> (${pt.perda_pnt.toFixed(1)} MWh)<br>Clientes: <b>${pt.clientes}</b> (${pt.qtd_risco_alto} alto risco v2)<br><span style="font-size:10px; opacity:0.85;">Clique para ${ptIsoladoMapaMod2 && ehAtivo ? "voltar à visão global" : "isolar PT e ver consumidores CIL"}</span>`,
             { sticky: true }
           );
-          layer.on("click", () => selecionarPT3D(pt));
+          layer.on("click", () => selecionarPT3D(pt, true));
           layer.addTo(layerPoligonosPT);
           poligonosPorPT[pt.id] = layer;
         }
       });
 
-      const grpBounds = layerPoligonosPT.getBounds();
-      if (grpBounds && grpBounds.isValid()) {
-        mapMod2.fitBounds(grpBounds, { padding: [24, 24], maxZoom: 14 });
+      // Desenhar pontos dos consumidores CIL via Canvas (todos do PT isolado, ou Top alvos de risco nos PTs visíveis!)
+      if (layerPontosCILMod2) {
+        const pontosCIL = [];
+        if (ptIsoladoMapaMod2 && ptSelecionado3D) {
+          const topMap = {};
+          (ptSelecionado3D.top_cils_risco || []).forEach(t => { topMap[t.cil] = t; });
+          (ptSelecionado3D.cils_geo || []).forEach(arr => {
+            const [cil, nome, lat, lon, sc, div, cea, tar] = arr;
+            const det = topMap[cil] || { cil, nome, tarifa: tar, score_v2: sc, divida_ecv: div, cea_fraude: cea, motivos: "" };
+            pontosCIL.push({ ptId: ptSelecionado3D.id, lat, lon, c: det });
+          });
+        } else {
+          listaDesenho.forEach(pt => {
+            (pt.top_cils_risco || []).slice(0, 8).forEach(t => {
+              if (t.lat !== null && t.lat !== undefined && t.lon !== null && t.lon !== undefined) {
+                pontosCIL.push({ ptId: pt.id, lat: t.lat, lon: t.lon, c: t });
+              }
+            });
+          });
+        }
+
+        pontosCIL.sort((a, b) => (a.c.score_v2 || 0) - (b.c.score_v2 || 0));
+        pontosCIL.forEach(({ ptId, lat, lon, c }) => {
+          const sc = Number(c.score_v2 || 0);
+          const corP = sc >= 75 ? "#EF4444" : (sc >= 50 ? "#F59E0B" : (sc >= 25 ? "#38BDF8" : "#10B981"));
+          const marcado = window.CONTRATOS_PROG_SET?.has(Number(c.cil));
+          const mk = L.circleMarker([lat, lon], {
+            renderer: rendererMod2Canvas || undefined,
+            radius: marcado ? 6.8 : (sc >= 75 ? 5.5 : 4.2),
+            color: marcado ? "#FFFFFF" : corP,
+            weight: marcado ? 2.2 : 1.2,
+            fillColor: corP,
+            fillOpacity: sc >= 75 ? 0.88 : 0.74,
+          });
+          mk.bindTooltip(`<b>CIL ${c.cil}</b> • ${c.nome}<br>PT: <b>${ptId}</b> • Score v2: <b>${sc}/100</b> • Dívida: <b>${Number(c.divida_ecv || 0).toLocaleString("pt-PT")} ECV</b>`);
+          mk.bindPopup(() => _popupCILMod2HTML(ptId, c));
+          mk.addTo(layerPontosCILMod2);
+        });
+      }
+
+      if (autoZoom) {
+        const grpBounds = layerPoligonosPT.getBounds();
+        if (grpBounds && grpBounds.isValid()) {
+          mapMod2.fitBounds(grpBounds, { padding: [28, 28], maxZoom: ptIsoladoMapaMod2 ? 17 : 14 });
+        }
+      }
+    }
+
+    function voarParaCILMod2(cil) {
+      if (!ptSelecionado3D || !mapMod2) return;
+      window.CIL_FOCO_GLOBAL = Number(cil);
+      renderizarAlvosPT(ptSelecionado3D);
+      const alvo = (ptSelecionado3D.top_cils_risco || []).find(x => Number(x.cil) === Number(cil));
+      if (!alvo) return;
+      const cor = alvo.score_v2 >= 75 ? "#EF4444" : (alvo.score_v2 >= 50 ? "#F59E0B" : "#10B981");
+      if (!destacarTelhadoNoMapaGIS(mapMod2, layerDestaqueMod2, "map-mod2-pts", alvo.lat, alvo.lon, cor, _popupCILMod2HTML(ptSelecionado3D.id, alvo))) {
+        const lyr = poligonosPorPT[ptSelecionado3D.id];
+        if (lyr && lyr.getBounds) mapMod2.fitBounds(lyr.getBounds(), { padding: [30, 30], maxZoom: 17 });
       }
     }
 
@@ -221,8 +394,7 @@
     }
 
     function filtrarTabelaPTs() {
-      const tri = BALANCO_TRIMS[trimestreAtualPT];
-      if (tri && tri.pts) renderizarTabelaCompletaPTs(tri.pts);
+      aplicarFiltrosBalancoPT(true);
     }
 
     function renderizarTabelaCompletaPTs(pts) {
@@ -230,16 +402,9 @@
       const tfoot = document.getElementById("m2-tfoot-pts");
       if (!tbody) return;
 
-      const filtroDiag = document.getElementById("m2-filtro-diag")?.value || "todos";
-      const ptsFiltrados = pts.filter(p => {
-        if (filtroDiag === "critico") return p.status === "critico";
-        if (filtroDiag === "piora") return p.delta_taxa_pp !== null && p.delta_taxa_pp !== undefined && Number(p.delta_taxa_pp) >= 3.0;
-        if (filtroDiag === "anomalias") return ["erro_cadastro_neg", "salto_injecao", "ip_zerado", "subfaturacao_extrema"].includes(p.diagnostico);
-        return true;
-      });
-
       let totCli = 0, totFatZero = 0, totMed20a = 0, totLeit5m = 0, totIpKwh = 0, totInj = 0, totFat = 0, totPrejPnt = 0, totRisco = 0, qtdMedCob = 0;
-      tbody.innerHTML = ptsFiltrados.map(p => {
+      tbody.innerHTML = pts.map(p => {
+        const ehSel = Boolean(ptIsoladoMapaMod2 && ptSelecionado3D && ptSelecionado3D.id === p.pt);
         const cor = p.status === "critico" ? "#F87171" : p.status === "alerta" ? "#FBBF24" : p.status === "normal" ? "#34D399" : "var(--text-muted)";
         const ipKwh = Number(p.fat_ip_kwh || 0);
         const ipTxt = p.contador_ip
@@ -268,10 +433,10 @@
         }
 
         return `
-          <tr style="cursor:pointer;" onclick="selecionarPT3DPorId('${p.pt}')">
-            <td style="font-family:var(--font-mono); font-weight:700; color:#60A5FA; white-space:nowrap;">${p.pt}</td>
+          <tr style="cursor:pointer; ${ehSel ? 'background:rgba(56,189,248,0.15); outline:1px solid rgba(56,189,248,0.45);' : ''}" onclick="selecionarPT3DPorId('${p.pt}', true)">
+            <td style="font-family:var(--font-mono); font-weight:700; color:#60A5FA; white-space:nowrap;">${ehSel ? "▶ " : ""}${p.pt}</td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); white-space:nowrap;">${p.contador || "--"}</td>
-            <td style="font-size:11px; color:var(--text-secondary);">${p.localidade || "--"}</td>
+            <td style="font-size:11px; color:var(--text-secondary);">${p.localidade || p.desc_uni || "--"}</td>
             <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${Number(p.qtd_clientes || 0).toLocaleString("pt-PT")}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24;">${Number(p.qtd_fat_zero || 0).toLocaleString("pt-PT")}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#A78BFA;">${Number(p.qtd_med_20a || 0).toLocaleString("pt-PT")}</td>
@@ -294,7 +459,7 @@
         const pntTot = totInj > 0 ? (((totInj - totFat - totInj * 0.05) / totInj) * 100).toFixed(1) : "0.0";
         tfoot.innerHTML = `
           <tr style="border-top:2px solid var(--border-dim); background:var(--bg-panel-elevated); font-weight:800; font-family:var(--font-mono);">
-            <td>TOTAL (${qtdMedCob} de ${ptsFiltrados.length} PTs)</td>
+            <td>TOTAL (${qtdMedCob} de ${pts.length} PTs)</td>
             <td>—</td>
             <td style="font-size:10.5px; color:var(--text-muted);">PTs medidos c/ cobertura</td>
             <td style="text-align:right;">${totCli.toLocaleString("pt-PT")}</td>
@@ -314,31 +479,29 @@
       }
     }
 
-    function selecionarPT3D(pt) {
-      ptSelecionado3D = pt;
-      atualizarCardPT(pt);
-      renderizarMatrizPriorizacaoPTs();
+    function selecionarPT3D(pt, alternarIsolamento = false) {
+      if (alternarIsolamento && ptIsoladoMapaMod2 && ptSelecionado3D && ptSelecionado3D.id === pt.id) {
+        ptIsoladoMapaMod2 = false;
+      } else {
+        ptSelecionado3D = pt;
+        ptIsoladoMapaMod2 = true;
+      }
+      if (layerDestaqueMod2) layerDestaqueMod2.clearLayers();
+      const sel = document.getElementById("m2-filtro-pt");
+      if (sel) sel.value = ptIsoladoMapaMod2 ? pt.id : "";
 
-      Object.entries(poligonosPorPT).forEach(([id, lyr]) => {
-        if (id === pt.id) {
-          lyr.setStyle({ weight: 4, fillOpacity: 0.48 });
-          if (lyr.getBounds && mapMod2) {
-            mapMod2.fitBounds(lyr.getBounds(), { padding: [40, 40], maxZoom: 16 });
-          } else if (pt.lat && pt.lon && mapMod2) {
-            mapMod2.setView([pt.lat, pt.lon], 16);
-          }
-        } else {
-          lyr.setStyle({ weight: 2, fillOpacity: 0.24 });
-        }
-      });
+      atualizarKPIsDinamicosMod2();
+      atualizarCardPT(ptSelecionado3D);
+      renderizarRankingPTs3D();
+      renderizarMatrizPriorizacaoPTs();
+      desenharPoligonosEConsumidoresMod2(true);
+      renderizarTabelaCompletaPTs(PTS_FILTRADOS_MOD2.map(x => x.raw));
     }
 
     function atualizarCardPT(pt) {
       if (!pt) return;
-      const sel = document.getElementById("m2-filtro-pt");
-      if (sel && sel.value !== pt.id) sel.value = pt.id;
       document.getElementById("pt-sel-codigo").textContent = `${pt.id} • ${pt.nome}`;
-      document.getElementById("pt-sel-local").textContent = `Contador ${pt.contador || "--"} • ${pt.concelho}`;
+      document.getElementById("pt-sel-local").textContent = `Contador ${pt.contador || "--"} • ${pt.desc_uni}`;
       document.getElementById("pt-sel-taxa").textContent = `${pt.taxa.toFixed(1)}%`;
       document.getElementById("pt-sel-injetada").textContent = `${pt.injetada.toFixed(1)} MWh`;
       document.getElementById("pt-sel-faturada").textContent = `${pt.faturada.toFixed(1)} MWh`;
@@ -395,17 +558,24 @@
       if (!tbody) return;
       const lista = (pt && pt.top_cils_risco) ? pt.top_cils_risco : [];
       if (!lista.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Sem clientes pontuados neste PT.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Sem clientes pontuados neste PT.</td></tr>`;
         return;
       }
       tbody.innerHTML = lista.map(c => {
         const corSc = c.score_v2 >= 80 ? "#F87171" : c.score_v2 >= 60 ? "#FBBF24" : "#34D399";
+        const marcado = window.CONTRATOS_PROG_SET?.has(Number(c.cil));
+        const temGps = c.lat !== null && c.lat !== undefined && c.lon !== null && c.lon !== undefined;
+        const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(c.cil);
+        const ceaBadge = (c.cea_fraude || 0) > 0 ? `<span style="background:rgba(239,68,68,0.18); color:#FCA5A5; border:1px solid rgba(239,68,68,0.45); border-radius:3px; padding:0 4px; font-size:9px; margin-left:4px;">⚡CEA</span>` : "";
         return `
-          <tr>
-            <td style="font-family:var(--font-mono); font-weight:700; color:#60A5FA;">${c.cil}</td>
+          <tr onclick="voarParaCILMod2(${c.cil})" style="cursor:pointer; ${ehFoco ? 'background:rgba(56,189,248,0.16);' : ''}" title="${temGps ? 'Clique para voar até ao telhado deste CIL no Satélite' : 'Clique para focar o PT'}">
+            <td style="text-align:center;" onclick="event.stopPropagation();">
+              <input type="checkbox" ${marcado ? "checked" : ""} onchange="alternarProgContratoCIL(${c.cil}, event)" title="Marcar / Desmarcar para Brigada" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" />
+            </td>
+            <td style="font-family:var(--font-mono); font-weight:700; color:#60A5FA; white-space:nowrap;">${temGps ? "📍 " : ""}${c.cil}${ceaBadge}</td>
             <td style="font-size:11px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${c.nome}">${c.nome}</td>
             <td style="font-family:var(--font-mono); font-size:10.5px;">${c.tarifa || "--"}</td>
-            <td style="text-align:right; font-family:var(--font-mono); font-weight:800; color:${corSc};">${c.score_v2} <span style="font-size:9.5px; color:var(--text-muted);">(${c.prob_pct}%)</span></td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:800; color:${corSc};">${c.score_v2} <span style="font-size:9.5px; color:var(--text-muted);">(${Number(c.prob_pct || 0).toFixed(1)}%)</span></td>
             <td style="text-align:right; font-family:var(--font-mono);">${Number(c.divida_ecv || 0).toLocaleString("pt-PT")}</td>
             <td style="font-size:10.5px; color:var(--text-secondary); max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${c.motivos}">${c.motivos || "--"}</td>
           </tr>
@@ -415,8 +585,9 @@
 
     function exportarAlvosPTCSV() {
       if (!ptSelecionado3D || !ptSelecionado3D.top_cils_risco?.length) return;
-      const cols = ["PT", "CIL", "Nome", "Tarifa", "Score_v2", "Prob_Fraude_Pct", "Divida_ECV", "Motivos"];
+      const cols = ["Brigada_Prog", "PT", "CIL", "Nome", "Tarifa", "Score_v2", "Prob_Fraude_Pct", "Divida_ECV", "Autos_CEA", "Lat", "Lon", "Motivos"];
       const linhas = ptSelecionado3D.top_cils_risco.map(c => [
+        window.CONTRATOS_PROG_SET?.has(Number(c.cil)) ? "x" : "",
         ptSelecionado3D.id,
         c.cil,
         `"${String(c.nome || "").replace(/"/g, '""')}"`,
@@ -424,6 +595,9 @@
         c.score_v2,
         c.prob_pct,
         c.divida_ecv,
+        c.cea_fraude || 0,
+        c.lat ?? "",
+        c.lon ?? "",
         `"${String(c.motivos || "").replace(/"/g, '""')}"`
       ].join(";"));
       const csv = "\uFEFF" + [cols.join(";"), ...linhas].join("\n");
@@ -433,9 +607,9 @@
     function renderizarMatrizPriorizacaoPTs() {
       const box = document.getElementById("m2-matriz-priorizacao");
       if (!box) return;
-      const pts = DADOS_PTS_3D.filter(p => p.perda >= -50 && p.taxa >= -20 && p.taxa <= 105);
+      const pts = PTS_FILTRADOS_MOD2.filter(p => p.perda >= -50 && p.taxa >= -20 && p.taxa <= 105);
       if (!pts.length) {
-        box.innerHTML = `<div style="padding:30px; text-align:center; color:var(--text-muted);">Sem dados para matriz.</div>`;
+        box.innerHTML = `<div style="padding:30px; text-align:center; color:var(--text-muted);">Sem dados para matriz neste filtro.</div>`;
         return;
       }
 
@@ -453,9 +627,9 @@
         const cx = sx(p.taxa).toFixed(1);
         const cy = sy(p.perda).toFixed(1);
         const r = Math.max(4, Math.min(13, 3.5 + Math.sqrt(p.qtd_risco_alto || 1) * 1.1)).toFixed(1);
-        const cor = corPorStatusPT(p.status);
+        const cor = corPorStatusPT(p.status, p.taxa_pnt);
         const ativo = ptSelecionado3D && ptSelecionado3D.id === p.id;
-        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cor}" fill-opacity="${ativo ? 0.95 : 0.65}" stroke="${ativo ? "#FFFFFF" : cor}" stroke-width="${ativo ? 2.2 : 1}" style="cursor:pointer;" onclick="selecionarPT3DPorId('${p.id}')"><title>${p.id} (${p.nome})\nPerda: ${p.taxa.toFixed(1)}% (${p.perda.toFixed(1)} MWh)\nPrejuízo PNT: ~${(p.prejuizo_pnt_ecv / 1e6).toFixed(2)}M ECV\nRisco v2 >=70: ${p.qtd_risco_alto} cli.</title></circle>`;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cor}" fill-opacity="${ativo ? 0.95 : 0.65}" stroke="${ativo ? "#FFFFFF" : cor}" stroke-width="${ativo ? 2.4 : 1}" style="cursor:pointer;" onclick="selecionarPT3DPorId('${p.id}', true)"><title>${p.id} (${p.desc_uni})\nPerda: ${p.taxa.toFixed(1)}% | PNT: ${p.taxa_pnt.toFixed(1)}% (${p.perda_pnt.toFixed(1)} MWh)\nPrejuízo PNT: ~${(p.prejuizo_pnt_ecv / 1e6).toFixed(2)}M ECV\nRisco v2 >=70: ${p.qtd_risco_alto} cli.</title></circle>`;
       }).join("");
 
       box.innerHTML = `
@@ -482,37 +656,55 @@
       const container = document.getElementById("ranking-pts-3d-list");
       if (!container) return;
 
-      const ordenados = [...DADOS_PTS_3D].sort((a, b) => b.perda - a.perda).slice(0, 5);
+      const ordenados = [...PTS_FILTRADOS_MOD2].sort((a, b) => b.perda_pnt - a.perda_pnt).slice(0, 8);
       container.innerHTML = ordenados.map((pt, i) => {
-        const isAtivo = pt.id === ptSelecionado3D?.id ? "active" : "";
-        const cor = pt.status === "critico" ? "#E15759" : (pt.status === "alerta" ? "#F28E2B" : "#59A14F");
+        const ehAtivo = ptIsoladoMapaMod2 && pt.id === ptSelecionado3D?.id;
+        const cor = corPorStatusPT(pt.status, pt.taxa_pnt);
         return `
-          <div class="rank-item ${isAtivo}" onclick="selecionarPT3DPorId('${pt.id}')" style="border-left:3.5px solid ${cor};">
+          <div class="rank-item ${ehAtivo ? "active" : ""}" onclick="selecionarPT3DPorId('${pt.id}', true)" style="border-left:3.5px solid ${ehAtivo ? '#38BDF8' : cor}; ${ehAtivo ? 'background:rgba(56,189,248,0.14); outline:1px solid rgba(56,189,248,0.5);' : ''}">
             <div class="rank-top">
-              <span><b>#${i+1}</b> ${pt.id}</span>
-              <span style="color:${cor}; font-weight:700;">${pt.taxa.toFixed(1)}% (${pt.perda.toFixed(1)} MWh)</span>
+              <span><b>#${i+1}</b> ${pt.id} <span style="font-size:10px; color:var(--text-muted);">(${pt.desc_uni})</span></span>
+              <span style="color:${ehAtivo ? '#38BDF8' : cor}; font-weight:700;">PNT ${pt.taxa_pnt.toFixed(1)}% (${pt.perda_pnt.toFixed(1)} MWh)</span>
             </div>
             <div class="rank-metrics">
-              <span>${pt.concelho}</span>
+              <span>${pt.clientes} cli. • ${pt.qtd_risco_alto} risco alto</span>
               <span style="font-family:var(--font-mono);">${pt.divida.toLocaleString("pt-PT")} ECV</span>
             </div>
             <div class="rank-bar-track">
-              <div class="rank-bar-fill" style="width:${Math.min(100, Math.max(0, pt.taxa))}%; background:${cor};"></div>
+              <div class="rank-bar-fill" style="width:${Math.min(100, Math.max(0, pt.taxa_pnt))}%; background:${cor};"></div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    function selecionarPT3DPorId(ptId) {
+    function selecionarPT3DPorId(ptId, alternar = false) {
+      if (!ptId) {
+        resetarCamera3D();
+        return;
+      }
       const pt = DADOS_PTS_3D.find(p => p.id === ptId);
-      if (pt) selecionarPT3D(pt);
+      if (pt) selecionarPT3D(pt, alternar);
     }
 
     function resetarCamera3D() {
-      if (mapMod2) {
-        desenharPoligonosPTs();
-      }
+      ptIsoladoMapaMod2 = false;
+      if (layerDestaqueMod2) layerDestaqueMod2.clearLayers();
+      const sel = document.getElementById("m2-filtro-pt");
+      if (sel) sel.value = "";
+      aplicarFiltrosBalancoPT(true);
+    }
+
+    function limparFiltrosMod2() {
+      ["m2-filtro-uni", "m2-filtro-pt", "m2-filtro-busca"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const elDiag = document.getElementById("m2-filtro-diag");
+      if (elDiag) elDiag.value = "todos";
+      ptIsoladoMapaMod2 = false;
+      if (layerDestaqueMod2) layerDestaqueMod2.clearLayers();
+      aplicarFiltrosBalancoPT(true);
     }
 
     function filtrarPTNaTriagem() {
