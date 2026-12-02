@@ -2341,7 +2341,9 @@
             </p>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="p4-badge-prog" class="btn" onclick="filtrarBrigadaPrepagoToggle()" title="Clique para filtrar apenas os medidores marcados para Brigada de Inspeção" style="font-family:var(--font-mono); font-size:11px;">📋 Brigada: 0 marcados</button>
+          <button class="btn" onclick="carregarDadosPrepago(true)" title="Recarregar dados e marcações de brigada">↻ Atualizar</button>
           <button class="btn" onclick="exportarPrepagoCSV(this)">📥 Exportar Lista Filtrada (CSV)</button>
         </div>
       </div>
@@ -2384,12 +2386,21 @@
             </div>
           </div>
           <div id="map-mod4-prepago" style="height:400px; position:relative; z-index:1;"></div>
-          <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
-            <span style="font-weight:700;">Severidade:</span>
-            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#E15759; margin-right:4px;"></span>Crítico (Bypass/&gt;60d)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#F28E2B; margin-right:4px;"></span>Alerta (Valor Baixo/31–60d)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#60A5FA; margin-right:4px;"></span>Desvio (-30% a -59%)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#34D399; margin-right:4px;"></span>Normal</span>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:8px 14px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
+            <div style="display:flex; gap:11px; flex-wrap:wrap; align-items:center;">
+              <span style="font-weight:700;">Pontos (Canvas):</span>
+              <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#E15759; margin-right:4px;"></span>Crítico</span>
+              <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#F28E2B; margin-right:4px;"></span>Alerta</span>
+              <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#60A5FA; margin-right:4px;"></span>Desvio</span>
+              <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#34D399; margin-right:4px;"></span>Normal</span>
+            </div>
+            <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center;">
+              <span style="font-weight:700;">Polígono PT (% Crít.):</span>
+              <span style="color:#10B981;">■ &lt;15%</span>
+              <span style="color:#38BDF8;">■ 15–29%</span>
+              <span style="color:#F59E0B;">■ 30–44%</span>
+              <span style="color:#EF4444;">■ ≥45%</span>
+            </div>
           </div>
         </div>
 
@@ -2402,7 +2413,7 @@
       <div style="display:grid; grid-template-columns: 1.25fr 0.85fr 1.15fr; gap:14px;">
         <div class="panel-box" style="padding:14px 16px;">
           <div class="panel-header" style="margin-bottom:6px;">
-            <div class="panel-title"><span>📊</span> Evolução Mensal (M ECV vs. MWh)</div>
+            <div class="panel-title"><span>📊</span> Evolução Mensal <span id="p4-chart-mensal-ctx" class="brand-tag" style="margin-left:6px; font-size:9.5px;">Global</span></div>
             <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); display:flex; gap:10px;">
               <span style="color:#60A5FA;">■ M ECV</span>
               <span style="color:#FBBF24;">● MWh</span>
@@ -2434,13 +2445,16 @@
             </select>
             <select id="p4-filtro-regra" class="select-ctrl" onchange="aplicarFiltrosPrepago()">
               <option value="">Todas as Regras (Critério)</option>
+              <option value="prog_x">📋 Marcados p/ Brigada (prog)</option>
+              <option value="cea_fraude">⚡ Com Auto de Fraude CEA</option>
               <option value="desvio_50">Desvio Compra ≤ -50%</option>
               <option value="lt_15kwh">&lt; 15 kWh/mês (Valor Baixo)</option>
               <option value="sem_3m">≥ 3 Meses (&gt;90d) sem compra</option>
+              <option value="recem">🆕 Recém-Instalados (≤35d)</option>
             </select>
-            <select id="p4-filtro-uni" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todas Unidades</option></select>
-            <select id="p4-filtro-localidade" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todas Localidades</option></select>
-            <select id="p4-filtro-pt" class="select-ctrl" onchange="aplicarFiltrosPrepago()"><option value="">Todos os PTs</option></select>
+            <select id="p4-filtro-uni" class="select-ctrl" onchange="aoMudarFiltroCascataPrepago('uni')"><option value="">Todas Unidades</option></select>
+            <select id="p4-filtro-localidade" class="select-ctrl" onchange="aoMudarFiltroCascataPrepago('loc')"><option value="">Todas Localidades</option></select>
+            <select id="p4-filtro-pt" class="select-ctrl" onchange="aplicarFiltrosPrepago(true)"><option value="">Todos os PTs</option></select>
             <select id="p4-filtro-modelo" class="select-ctrl" onchange="aplicarFiltrosPrepago()">
               <option value="">Todos Modelos</option>
               <option value="HXP100">HXP100 (Monofásico)</option>
@@ -2454,6 +2468,7 @@
           <table>
             <thead>
               <tr>
+                <th style="text-align:center; width:54px;" title="Marcar para vistoria de brigada">Brigada</th>
                 <th>Medidor</th>
                 <th>Cliente</th>
                 <th>Unidade Com.</th>
