@@ -35,6 +35,7 @@
     };
 
     let dividaIniciada = false;
+    window.HAS_PRESCRICAO_COLS = true;
 
     // SUPORTE MULTI-ILHAS (SANTIAGO • FOGO • MAIO • BRAVA)
     let todasUnidadesLista = [];
