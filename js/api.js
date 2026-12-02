@@ -14,9 +14,157 @@
     let totalRegistosFiltrados = 0;
     let registosPaginaAtual = [];
 
-    // Mapa Leaflet
-    let map, markersLayer, tileDark, tileSat;
+    // Mapa Leaflet + Motor GIS Partilhado (Polígonos PT + Canvas + Voo Telhado + Brigada prog)
+    let map, markersLayer, layerPoligonosMod1, layerDestaqueMod1, rendererMod1Canvas, tileDark, tileLight, tileSat;
     let usandoSatelite = false;
+    window.MALHA_POLIGONOS_PTS = null;
+    window.CONTRATOS_PROG_SET = new Set();
+    window.ULTIMOS_PONTOS_MOD1 = [];
+    window.CIL_FOCO_GLOBAL = null;
+
+    function corSemaforoPoligonoGIS(pct) {
+      if (pct >= 45) return "#EF4444";
+      if (pct >= 30) return "#F59E0B";
+      if (pct >= 15) return "#38BDF8";
+      return "#10B981";
+    }
+
+    async function carregarMalhaPoligonosGIS(forcar = false) {
+      if (window.MALHA_POLIGONOS_PTS && !forcar) return window.MALHA_POLIGONOS_PTS;
+      try {
+        if (window._goldMapa?.malha_poligonos_pts?.poligonos) {
+          window.MALHA_POLIGONOS_PTS = window._goldMapa.malha_poligonos_pts;
+          return window.MALHA_POLIGONOS_PTS;
+        }
+        const r = await fetch(
+          `${SUPABASE_URL}/rest/v1/santiago_marts_gold?chave=eq.malha_poligonos_pts&select=dados`,
+          { headers: HEADERS }
+        );
+        if (r.ok) {
+          const rows = await r.json();
+          if (rows.length && rows[0].dados?.poligonos) {
+            window.MALHA_POLIGONOS_PTS = rows[0].dados;
+          }
+        }
+      } catch (e) {
+        console.warn("Aviso ao carregar malha_poligonos_pts:", e);
+      }
+      return window.MALHA_POLIGONOS_PTS;
+    }
+
+    async function carregarProgContratosSupabase() {
+      try {
+        const r = await fetch(
+          `${SUPABASE_URL}/rest/v1/contratos_santiago?prog=eq.x&select=cil&limit=5000`,
+          { headers: HEADERS }
+        );
+        if (r.ok) {
+          const rows = await r.json();
+          window.CONTRATOS_PROG_SET = new Set((rows || []).map(x => Number(x.cil)).filter(Boolean));
+        }
+      } catch (e) {
+        console.warn("Aviso ao carregar prog em contratos_santiago:", e);
+      }
+      atualizarBadgesProgContratos();
+    }
+
+    function atualizarBadgesProgContratos() {
+      const qtd = window.CONTRATOS_PROG_SET.size;
+      [
+        { id: "m1-badge-prog", ativo: (document.getElementById("f-prioridade")?.value === "PROG_X") },
+        { id: "m2-badge-prog", ativo: false },
+        { id: "m3-badge-prog", ativo: (document.getElementById("div-faixa")?.value === "prog_x") },
+        { id: "m5-badge-prog", ativo: Boolean(window._os5FiltroProgAtivo) },
+      ].forEach(({ id, ativo }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = `📋 Brigada: ${qtd.toLocaleString("pt-PT")} CIL${qtd === 1 ? "" : "s"}`;
+        el.style.borderColor = ativo ? "#38BDF8" : (qtd > 0 ? "rgba(52,211,153,0.55)" : "var(--border-dim)");
+        el.style.background = ativo ? "rgba(56,189,248,0.2)" : (qtd > 0 ? "rgba(16,185,129,0.14)" : "var(--bg-panel-elevated)");
+        el.style.color = ativo ? "#38BDF8" : (qtd > 0 ? "#34D399" : "var(--text-secondary)");
+      });
+    }
+
+    async function alternarProgContratoCIL(cil, ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      const cilNum = Number(cil);
+      if (!cilNum) return;
+      const ja = window.CONTRATOS_PROG_SET.has(cilNum);
+      const novoVal = ja ? null : "x";
+      if (ja) window.CONTRATOS_PROG_SET.delete(cilNum);
+      else window.CONTRATOS_PROG_SET.add(cilNum);
+      atualizarBadgesProgContratos();
+      if (typeof renderizarTabela === "function" && Array.isArray(registosPaginaAtual) && registosPaginaAtual.length) renderizarTabela(registosPaginaAtual);
+      if (typeof ptSelecionado3D !== "undefined" && ptSelecionado3D && typeof renderizarAlvosPT === "function") renderizarAlvosPT(ptSelecionado3D);
+      if (typeof registosDividaPagina !== "undefined" && Array.isArray(registosDividaPagina) && registosDividaPagina.length && typeof renderizarTabelaDivida === "function") renderizarTabelaDivida(registosDividaPagina);
+      if (typeof renderizarFilaAcaoOS5 === "function" && window._os5Dados) renderizarFilaAcaoOS5();
+
+      try {
+        const resp = await fetch(
+          `${SUPABASE_URL}/rest/v1/contratos_santiago?cil=eq.${cilNum}`,
+          {
+            method: "PATCH",
+            headers: { ...HEADERS, "Content-Type": "application/json", "Prefer": "return=minimal" },
+            body: JSON.stringify({ prog: novoVal }),
+          }
+        );
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      } catch (err) {
+        if (ja) window.CONTRATOS_PROG_SET.add(cilNum);
+        else window.CONTRATOS_PROG_SET.delete(cilNum);
+        atualizarBadgesProgContratos();
+        alert("Erro ao gravar marcação de brigada no CIL " + cilNum + ": " + err.message);
+      }
+    }
+
+    function destacarTelhadoNoMapaGIS(mapInst, layerDestaque, mapContainerId, lat, lon, corPonto, popupHtml) {
+      if (!mapInst) return false;
+      const la = parseFloat(String(lat ?? "").replace(",", ".").trim());
+      const lo = parseFloat(String(lon ?? "").replace(",", ".").trim());
+      if (isNaN(la) || isNaN(lo) || la < 14 || la > 18 || lo < -26 || lo > -22) return false;
+      const box = document.getElementById(mapContainerId);
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (layerDestaque) layerDestaque.clearLayers();
+      mapInst.flyTo([la, lo], 19, { duration: 0.85 });
+      if (layerDestaque) {
+        L.circleMarker([la, lo], {
+          radius: 16,
+          color: "#38BDF8",
+          weight: 2.5,
+          dashArray: "4 3",
+          fillColor: "#38BDF8",
+          fillOpacity: 0.15,
+        }).addTo(layerDestaque);
+        const hInt = L.circleMarker([la, lo], {
+          radius: 8,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: corPonto || "#EF4444",
+          fillOpacity: 0.95,
+        }).addTo(layerDestaque);
+        if (popupHtml) hInt.bindPopup(popupHtml).openPopup();
+      }
+      return true;
+    }
+
+    function centrarPoligonoPTFallbackGIS(mapInst, mapContainerId, ptNome, rotuloAlvo) {
+      const ptClean = String(ptNome || "").trim();
+      const aneis = window.MALHA_POLIGONOS_PTS?.poligonos?.[ptClean];
+      if (mapInst && aneis) {
+        const box = document.getElementById(mapContainerId);
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+        const polyTmp = L.polygon(aneis);
+        mapInst.fitBounds(polyTmp.getBounds(), { padding: [30, 30], maxZoom: 17 });
+        if (typeof mostrarToastExportacao === "function") {
+          mostrarToastExportacao(`ℹ️ ${rotuloAlvo} sem coordenada individual — centrado no polígono do PT ${ptClean}.`, true);
+        }
+        return true;
+      }
+      if (typeof mostrarToastExportacao === "function") {
+        mostrarToastExportacao(`⚠️ ${rotuloAlvo} ainda não possui coordenadas GPS registadas.`, false);
+      }
+      return false;
+    }
 
     const fmtInt = (n) => (n === null || n === undefined || isNaN(n)) ? "0" : Number(n).toLocaleString("pt-PT");
     const fmtECV = (n) => (n === null || n === undefined || isNaN(n)) ? "0 ECV" : Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " ECV";
@@ -149,7 +297,8 @@
     }
 
     function iniciarMapa() {
-      map = L.map("santiago-map", { preferCanvas: true }).setView([15.05, -23.60], 10);
+      rendererMod1Canvas = L.canvas({ padding: 0.5 });
+      map = L.map("santiago-map", { preferCanvas: true }).setView([15.05, -23.60], 11);
       tileDark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
         attribution: "&copy; OpenStreetMap &copy; CARTO",
         maxZoom: 20
@@ -160,19 +309,22 @@
         maxZoom: 20
       });
 
-      tileSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "&copy; Esri World Imagery",
-        maxZoom: 19
+      tileSat = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+        attribution: "Google Satellite Hybrid",
+        maxZoom: 20
       });
 
-      const initT = document.documentElement.getAttribute('data-theme') || 'dark';
-      if (initT === 'light') {
-        tileLight.addTo(map);
-      } else {
-        tileDark.addTo(map);
-      }
+      tileSat.addTo(map);
+      usandoSatelite = true;
 
-      markersLayer = L.layerGroup().addTo(map);
+      layerPoligonosMod1 = L.featureGroup().addTo(map);
+      markersLayer = L.featureGroup().addTo(map);
+      layerDestaqueMod1 = L.featureGroup().addTo(map);
+
+      carregarMalhaPoligonosGIS().then(() => {
+        if (typeof desenharPoligonosMapaMod1 === "function") desenharPoligonosMapaMod1();
+      });
+      carregarProgContratosSupabase();
     }
 
     
@@ -326,7 +478,9 @@
       const ordem = document.getElementById("f-ordem").value;
 
       const prioridade = document.getElementById("f-prioridade")?.value || "";
-      if (prioridade === "P1") {
+      if (prioridade === "PROG_X") {
+        params.append("prog", "eq.x");
+      } else if (prioridade === "P1") {
         params.append("or", "(cf1_qtd_autos.gte.2,and(score_risco.gte.60,faturacao_alerta_desvio.eq.Desv_Fat))");
       } else if (prioridade === "P2") {
         params.append("faturacao_alerta_desvio", "eq.Desv_Fat");
