@@ -6,6 +6,17 @@
 let os5Carregado = false;
 window._os5Dados = null;
 window._os5FilaAtiva = "ev_op";
+window._os5PTAtivo = "";
+window._os5FiltroProgAtivo = false;
+
+let mapMod5OS = null;
+let rendererMod5Canvas = null;
+let layerSatMod5 = null;
+let layerRuasMod5 = null;
+let layerPoligonosMod5 = null;
+let layerPontosMod5 = null;
+let layerDestaqueMod5 = null;
+let usandoRuasMod5 = false;
 
 const fmtMoedaOS = (v) => {
   const n = Number(v || 0);
@@ -48,6 +59,11 @@ async function carregarDadosOrdensServico(forcar = false) {
     }
 
     window._os5Dados = dados;
+    await Promise.all([
+      typeof carregarMalhaPoligonosGIS === "function" ? carregarMalhaPoligonosGIS() : Promise.resolve(),
+      typeof carregarProgContratosSupabase === "function" ? carregarProgContratosSupabase() : Promise.resolve(),
+    ]);
+    iniciarMapaOS5();
     popularFiltrosOrdensServico(dados);
     aplicarFiltrosOrdensServico();
 
@@ -109,6 +125,10 @@ function limparFiltrosOrdensServico() {
   if (selFam) selFam.value = "TODAS";
   if (selSeg) selSeg.value = "TODOS";
   if (busca) busca.value = "";
+  window._os5PTAtivo = "";
+  window._os5FiltroProgAtivo = false;
+  if (layerDestaqueMod5) layerDestaqueMod5.clearLayers();
+  if (typeof atualizarBadgesProgContratos === "function") atualizarBadgesProgContratos();
   aplicarFiltrosOrdensServico();
 }
 
@@ -166,6 +186,7 @@ function aplicarFiltrosOrdensServico() {
   renderizarQuandoCortarOS5(semRows, mesRows);
   renderizarAuditoriaUnidadesOS5(dados.auditoria_por_unidade || [], uc);
   renderizarFilaAcaoOS5();
+  renderizarMapaERankingPTsOS5(true);
 }
 
 function renderizarKpisOS5(famRows, retRows, audRows, uc) {
@@ -556,6 +577,199 @@ function selecionarFilaAcaoOS5(tipoFila) {
     }
   });
   renderizarFilaAcaoOS5();
+  renderizarMapaERankingPTsOS5(true);
+}
+
+function toggleBrigadaOS5() {
+  window._os5FiltroProgAtivo = !window._os5FiltroProgAtivo;
+  if (typeof atualizarBadgesProgContratos === "function") atualizarBadgesProgContratos();
+  renderizarFilaAcaoOS5();
+  renderizarMapaERankingPTsOS5(false);
+}
+
+function filtrarPTOS5(ptNome) {
+  window._os5PTAtivo = (window._os5PTAtivo === ptNome) ? "" : (ptNome || "");
+  renderizarFilaAcaoOS5();
+  renderizarMapaERankingPTsOS5(true);
+}
+
+function iniciarMapaOS5() {
+  const box = document.getElementById("map-mod5-os");
+  if (!box || typeof L === "undefined") return;
+  if (!mapMod5OS) {
+    rendererMod5Canvas = L.canvas({ padding: 0.5 });
+    mapMod5OS = L.map("map-mod5-os", { zoomControl: true, preferCanvas: true }).setView([15.05, -23.60], 11);
+    layerSatMod5 = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Satellite Hybrid" });
+    layerRuasMod5 = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Maps" });
+    layerSatMod5.addTo(mapMod5OS);
+    layerPoligonosMod5 = L.featureGroup().addTo(mapMod5OS);
+    layerPontosMod5 = L.featureGroup().addTo(mapMod5OS);
+    layerDestaqueMod5 = L.featureGroup().addTo(mapMod5OS);
+  }
+  setTimeout(() => mapMod5OS.invalidateSize(), 80);
+}
+
+function alternarCamadaMapaOS5() {
+  if (!mapMod5OS) return;
+  usandoRuasMod5 = !usandoRuasMod5;
+  if (usandoRuasMod5) {
+    mapMod5OS.removeLayer(layerSatMod5);
+    layerRuasMod5.addTo(mapMod5OS);
+  } else {
+    mapMod5OS.removeLayer(layerRuasMod5);
+    layerSatMod5.addTo(mapMod5OS);
+  }
+}
+
+function centrarMapaOS5() {
+  if (!mapMod5OS) return;
+  const bPts = layerPontosMod5?.getBounds();
+  if (bPts && bPts.isValid()) {
+    mapMod5OS.fitBounds(bPts, { padding: [24, 24], maxZoom: 16 });
+    return;
+  }
+  const bPoly = layerPoligonosMod5?.getBounds();
+  if (bPoly && bPoly.isValid()) {
+    mapMod5OS.fitBounds(bPoly, { padding: [24, 24], maxZoom: 16 });
+  }
+}
+
+function _popupCILOS5HTML(r) {
+  const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+  const detFila = window._os5FilaAtiva === "fuga_rx0"
+    ? `<div><b>Atos s/ RX0:</b> <span style="color:#7C3AED; font-weight:800;">${r.atos_sem_rx0}</span> (${fmtMoedaOS(r.rx0_nao_faturado_ecv)} ECV)</div>`
+    : (window._os5FilaAtiva === "autoconexao"
+        ? `<div><b>Últ. Corte OR:</b> ${r.dt_ult_corte} • <b>Dívida Exig.:</b> <span style="color:#DC2626; font-weight:800;">${fmtMoedaOS(r.div_exigivel_ecv)} ECV</span></div>`
+        : `<div><b>OS Corte OP:</b> ${r.qtd_os_op} • <b>EV 30d:</b> <span style="color:#059669; font-weight:800;">${fmtMoedaOS(r.ev_30d_ecv)} ECV</span></div>`);
+  return `
+    <div style="font-family:Segoe UI,sans-serif; font-size:11.5px; line-height:1.45; min-width:235px; color:#0F172A;">
+      <div style="font-weight:800; font-size:12.5px; border-bottom:1px solid #CBD5E1; padding-bottom:4px; margin-bottom:5px;">
+        🛠️ CIL ${r.cil} • ${r.nome || "--"}
+      </div>
+      <div><b>Unidade / PT:</b> ${r.desc_uni} • PT <b>${r.pt || "--"}</b></div>
+      <div><b>Segmento:</b> ${r.segmento} (${r.tarifa})</div>
+      ${detFila}
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button onclick="alternarProgContratoCIL(${r.cil}, event)" style="flex:1; padding:4px 8px; border-radius:4px; border:1px solid ${marcado ? '#059669' : '#2563EB'}; background:${marcado ? '#10B981' : '#EFF6FF'}; color:${marcado ? '#FFFFFF' : '#1D4ED8'}; font-weight:700; font-size:11px; cursor:pointer;">
+          ${marcado ? "✓ Na Brigada" : "📋 Marcar Brigada"}
+        </button>
+        <button onclick="abrirDossiePorCIL(${r.cil})" style="padding:4px 8px; border-radius:4px; border:none; background:#0F172A; color:#FFFFFF; font-weight:600; font-size:11px; cursor:pointer;">
+          📋 Dossiê
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderizarMapaERankingPTsOS5(autoZoom = true) {
+  const dados = window._os5Dados;
+  if (!dados) return;
+  if (!mapMod5OS) iniciarMapaOS5();
+
+  const uc = document.getElementById("os5-filtro-uc")?.value || "TODAS";
+  const rows = obterLinhasFilaAtivaOS5();
+  const ptAtivo = window._os5PTAtivo || "";
+
+  // Ranking lateral de Top PTs com maior Backlog OP na Unidade selecionada
+  const boxRank = document.getElementById("os5-ranking-pts");
+  if (boxRank) {
+    const ptsRank = (dados.ranking_pts_os || [])
+      .filter(p => uc === "TODAS" || p.desc_uni === uc)
+      .slice(0, 10);
+    boxRank.innerHTML = ptsRank.length ? ptsRank.map((p, i) => {
+      const ehSel = ptAtivo === p.pt;
+      const corB = ehSel ? "#38BDF8" : (p.cortes_op >= 60 ? "#EF4444" : (p.cortes_op >= 25 ? "#F59E0B" : "#38BDF8"));
+      const ptSafe = String(p.pt).replace(/'/g, "\\'");
+      return `
+        <div class="rank-item" onclick="filtrarPTOS5('${ptSafe}')" style="border-left:3.5px solid ${corB}; cursor:pointer; ${ehSel ? 'background:rgba(56,189,248,0.14); outline:1px solid rgba(56,189,248,0.55);' : ''}">
+          <div class="rank-top">
+            <span><b>#${i + 1}</b> ${p.pt}</span>
+            <span style="color:${ehSel ? '#38BDF8' : '#F87171'}; font-weight:700;">${fmtIntOS(p.cortes_op)} OP / ${fmtIntOS(p.cortes_or)} OR</span>
+          </div>
+          <div class="rank-metrics">
+            <span>${p.desc_uni} • ${p.localidade || "--"}</span>
+            <span style="font-family:var(--font-mono);">Dív. OP: ${fmtMoedaOS(p.div_op_ecv)}</span>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:11.5px;">Sem PTs com backlog neste filtro.</div>`;
+  }
+
+  if (!mapMod5OS || !layerPoligonosMod5 || !layerPontosMod5) return;
+  layerPoligonosMod5.clearLayers();
+  layerPontosMod5.clearLayers();
+
+  const malha = window.MALHA_POLIGONOS_PTS;
+  const ptsFila = new Set(rows.map(r => String(r.pt || "").trim()).filter(p => p && p !== "Sem PT"));
+
+  if (malha && malha.poligonos) {
+    const metMap = malha.metricas_pt || {};
+    Object.entries(malha.poligonos).forEach(([ptNome, aneis]) => {
+      const met = metMap[ptNome] || {};
+      if (ptAtivo && ptNome !== ptAtivo) return;
+      if (!ptAtivo) {
+        if (uc !== "TODAS" && met.desc_uni && met.desc_uni !== uc) return;
+        if (ptsFila.size > 0 && !ptsFila.has(ptNome) && Number(met.cortes_op || 0) < 15) return;
+      }
+      const ehSel = ptAtivo === ptNome;
+      const opCnt = Number(met.cortes_op || 0);
+      const corSem = opCnt >= 60 ? "#EF4444" : (opCnt >= 25 ? "#F59E0B" : (opCnt >= 8 ? "#38BDF8" : "#10B981"));
+      const poly = L.polygon(aneis, {
+        color: ehSel ? "#FFFFFF" : corSem,
+        weight: ehSel ? 3.4 : 1.5,
+        opacity: ehSel ? 0.98 : 0.78,
+        fillColor: ehSel ? "#38BDF8" : corSem,
+        fillOpacity: ehSel ? 0.24 : 0.11,
+      });
+      poly.bindTooltip(
+        `<b>Polígono PT: ${ptNome}</b> (${met.desc_uni || "Santiago"})<br>Cortes Pendentes (OP): <b>${opCnt}</b> • Dívida Exig.: <b>${fmtMoedaOS(met.divida_exigivel_ecv || 0)} ECV</b><br><span style="font-size:10px; opacity:0.85;">Clique para ${ehSel ? "remover filtro do PT" : "isolar alvos deste PT"}</span>`,
+        { sticky: true }
+      );
+      poly.on("click", () => filtrarPTOS5(ptNome));
+      poly.addTo(layerPoligonosMod5);
+    });
+  }
+
+  const coords = [];
+  rows.forEach(r => {
+    if (r.lat === null || r.lat === undefined || r.lon === null || r.lon === undefined) return;
+    coords.push([r.lat, r.lon]);
+    const cor = window._os5FilaAtiva === "fuga_rx0" ? "#A78BFA" : (window._os5FilaAtiva === "autoconexao" ? "#F59E0B" : "#EF4444");
+    const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+    const mk = L.circleMarker([r.lat, r.lon], {
+      renderer: rendererMod5Canvas || undefined,
+      radius: marcado ? 6.8 : 5.2,
+      color: marcado ? "#FFFFFF" : cor,
+      weight: marcado ? 2.2 : 1.3,
+      fillColor: cor,
+      fillOpacity: 0.86,
+    });
+    mk.bindTooltip(`<b>CIL ${r.cil}</b> • ${r.nome || "--"}<br>PT: <b>${r.pt || "--"}</b> (${r.desc_uni})`);
+    mk.bindPopup(() => _popupCILOS5HTML(r));
+    mk.addTo(layerPontosMod5);
+  });
+
+  const badgeM5 = document.getElementById("os5-map-badge");
+  if (badgeM5) {
+    badgeM5.textContent = `${coords.length} de ${rows.length} c/ GPS${ptAtivo ? ` • PT ${ptAtivo}` : ""}`;
+  }
+  if (autoZoom) {
+    if (coords.length > 0) mapMod5OS.fitBounds(L.latLngBounds(coords), { padding: [24, 24], maxZoom: 16 });
+    else centrarMapaOS5();
+  }
+}
+
+async function voarParaCILMod5(cil, ev) {
+  if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+  window.CIL_FOCO_GLOBAL = Number(cil);
+  renderizarFilaAcaoOS5();
+  const rows = obterLinhasFilaAtivaOS5();
+  let alvo = rows.find(x => Number(x.cil) === Number(cil));
+  if (!alvo) return;
+  const cor = window._os5FilaAtiva === "fuga_rx0" ? "#A78BFA" : (window._os5FilaAtiva === "autoconexao" ? "#F59E0B" : "#EF4444");
+  if (!destacarTelhadoNoMapaGIS(mapMod5OS, layerDestaqueMod5, "map-mod5-os", alvo.lat, alvo.lon, cor, _popupCILOS5HTML(alvo))) {
+    centrarPoligonoPTFallbackGIS(mapMod5OS, "map-mod5-os", alvo.pt, `CIL ${alvo.cil}`);
+  }
 }
 
 function obterLinhasFilaAtivaOS5() {
@@ -564,6 +778,7 @@ function obterLinhasFilaAtivaOS5() {
   const uc = document.getElementById("os5-filtro-uc")?.value || "TODAS";
   const seg = document.getElementById("os5-filtro-segmento")?.value || "TODOS";
   const termo = (document.getElementById("os5-busca-fila")?.value || "").trim().toLowerCase();
+  const ptAtivo = window._os5PTAtivo || "";
 
   let base = [];
   if (window._os5FilaAtiva === "fuga_rx0") base = dados.fila_fuga_rx0 || [];
@@ -573,6 +788,8 @@ function obterLinhasFilaAtivaOS5() {
   return base.filter(r => {
     if (uc !== "TODAS" && r.desc_uni !== uc) return false;
     if (seg !== "TODOS" && r.segmento !== seg) return false;
+    if (ptAtivo && r.pt !== ptAtivo) return false;
+    if (window._os5FiltroProgAtivo && !window.CONTRATOS_PROG_SET?.has(Number(r.cil))) return false;
     if (termo) {
       const txt = `${r.cil} ${r.nome || ""} ${r.pt || ""} ${r.localidade || ""} ${r.desc_uni || ""}`.toLowerCase();
       if (!txt.includes(termo)) return false;
@@ -593,6 +810,7 @@ function renderizarFilaAcaoOS5() {
   if (window._os5FilaAtiva === "fuga_rx0") {
     thead.innerHTML = `
       <tr>
+        <th style="text-align:center; width:50px;">Brigada</th>
         <th>CIL</th>
         <th>Cliente</th>
         <th>Unidade / PT</th>
@@ -604,9 +822,14 @@ function renderizarFilaAcaoOS5() {
         <th style="text-align:right; color:#34D399;">Cobrança 2026</th>
       </tr>
     `;
-    tbody.innerHTML = rows.length ? rows.map(r => `
-      <tr style="cursor:pointer;" onclick="if(typeof abrirDossiePorCIL==='function') abrirDossiePorCIL(${r.cil})">
-        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700;">${r.cil}</td>
+    tbody.innerHTML = rows.length ? rows.map(r => {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+      const temGps = r.lat !== null && r.lat !== undefined;
+      const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(r.cil);
+      return `
+      <tr style="cursor:pointer; ${ehFoco ? 'background:rgba(56,189,248,0.16);' : ''}" onclick="voarParaCILMod5(${r.cil}, event)" title="Clique para localizar este CIL no Mapa Satélite">
+        <td style="text-align:center;" onclick="event.stopPropagation();"><input type="checkbox" ${marcado ? "checked" : ""} onchange="alternarProgContratoCIL(${r.cil}, event)" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" /></td>
+        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700; white-space:nowrap;">${temGps ? "📍 " : ""}${r.cil}</td>
         <td style="max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.nome || "--"}</td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.desc_uni} • <span style="color:var(--text-secondary);">${r.pt}</span></td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.segmento} (${r.tarifa})</td>
@@ -615,11 +838,12 @@ function renderizarFilaAcaoOS5() {
         <td style="text-align:right; font-family:var(--font-mono); color:#A78BFA; font-weight:800;">${r.atos_sem_rx0}</td>
         <td style="text-align:right; font-family:var(--font-mono); color:#F87171; font-weight:700;">${fmtMoedaOS(r.rx0_nao_faturado_ecv)} ECV</td>
         <td style="text-align:right; font-family:var(--font-mono); color:#34D399;">${fmtMoedaOS(r.cobranca_2026_ecv)} ECV</td>
-      </tr>
-    `).join("") : `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
+      </tr>`;
+    }).join("") : `<tr><td colspan="10" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
   } else if (window._os5FilaAtiva === "autoconexao") {
     thead.innerHTML = `
       <tr>
+        <th style="text-align:center; width:50px;">Brigada</th>
         <th>CIL</th>
         <th>Cliente</th>
         <th>Unidade / PT</th>
@@ -631,9 +855,14 @@ function renderizarFilaAcaoOS5() {
         <th>Ação Recomendada</th>
       </tr>
     `;
-    tbody.innerHTML = rows.length ? rows.map(r => `
-      <tr style="cursor:pointer;" onclick="if(typeof abrirDossiePorCIL==='function') abrirDossiePorCIL(${r.cil})">
-        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700;">${r.cil}</td>
+    tbody.innerHTML = rows.length ? rows.map(r => {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+      const temGps = r.lat !== null && r.lat !== undefined;
+      const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(r.cil);
+      return `
+      <tr style="cursor:pointer; ${ehFoco ? 'background:rgba(56,189,248,0.16);' : ''}" onclick="voarParaCILMod5(${r.cil}, event)" title="Clique para localizar este CIL no Mapa Satélite">
+        <td style="text-align:center;" onclick="event.stopPropagation();"><input type="checkbox" ${marcado ? "checked" : ""} onchange="alternarProgContratoCIL(${r.cil}, event)" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" /></td>
+        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700; white-space:nowrap;">${temGps ? "📍 " : ""}${r.cil}</td>
         <td style="max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.nome || "--"}</td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.desc_uni} • <span style="color:var(--text-secondary);">${r.pt}</span></td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.segmento} (${r.tarifa})</td>
@@ -642,11 +871,12 @@ function renderizarFilaAcaoOS5() {
         <td style="text-align:right; font-family:var(--font-mono);">${fmtIntOS(r.faturas_abertas)}</td>
         <td style="text-align:right; font-family:var(--font-mono); color:#F87171; font-weight:800;">${fmtMoedaOS(r.div_exigivel_ecv)} ECV</td>
         <td style="font-family:var(--font-mono); font-size:10.5px; color:#FBBF24;">1ª Revisão Corte / Fiscalização CEA</td>
-      </tr>
-    `).join("") : `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
+      </tr>`;
+    }).join("") : `<tr><td colspan="10" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
   } else {
     thead.innerHTML = `
       <tr>
+        <th style="text-align:center; width:50px;">Brigada</th>
         <th>CIL</th>
         <th>Cliente</th>
         <th>Unidade / PT</th>
@@ -658,9 +888,14 @@ function renderizarFilaAcaoOS5() {
         <th style="text-align:right; color:#34D399;">Retorno Esperado (EV 30d)</th>
       </tr>
     `;
-    tbody.innerHTML = rows.length ? rows.map(r => `
-      <tr style="cursor:pointer;" onclick="if(typeof abrirDossiePorCIL==='function') abrirDossiePorCIL(${r.cil})">
-        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700;">${r.cil}</td>
+    tbody.innerHTML = rows.length ? rows.map(r => {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+      const temGps = r.lat !== null && r.lat !== undefined;
+      const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(r.cil);
+      return `
+      <tr style="cursor:pointer; ${ehFoco ? 'background:rgba(56,189,248,0.16);' : ''}" onclick="voarParaCILMod5(${r.cil}, event)" title="Clique para localizar este CIL no Mapa Satélite">
+        <td style="text-align:center;" onclick="event.stopPropagation();"><input type="checkbox" ${marcado ? "checked" : ""} onchange="alternarProgContratoCIL(${r.cil}, event)" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" /></td>
+        <td style="font-family:var(--font-mono); color:#60A5FA; font-weight:700; white-space:nowrap;">${temGps ? "📍 " : ""}${r.cil}</td>
         <td style="max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.nome || "--"}</td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.desc_uni} • <span style="color:var(--text-secondary);">${r.pt}</span></td>
         <td style="font-family:var(--font-mono); font-size:11px;">${r.segmento} (${r.tarifa})</td>
@@ -669,8 +904,8 @@ function renderizarFilaAcaoOS5() {
         <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${fmtMoedaOS(r.div_exigivel_ecv)} ECV</td>
         <td style="text-align:right; font-family:var(--font-mono); color:#60A5FA; font-weight:700;">${r.prob_conversao_pct}%</td>
         <td style="text-align:right; font-family:var(--font-mono); color:#34D399; font-weight:800;">${fmtMoedaOS(r.ev_30d_ecv)} ECV</td>
-      </tr>
-    `).join("") : `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
+      </tr>`;
+    }).join("") : `<tr><td colspan="10" style="text-align:center; padding:16px; color:var(--text-muted);">Sem alvos para os filtros atuais.</td></tr>`;
   }
 }
 
