@@ -233,10 +233,107 @@
       };
     }
 
+    function toggleBrigadaMod1() {
+      const sel = document.getElementById("f-prioridade");
+      if (!sel) return;
+      sel.value = sel.value === "PROG_X" ? "" : "PROG_X";
+      atualizarBadgesProgContratos();
+      aplicarFiltros(1);
+    }
+
+    function _popupCILMod1HTML(row) {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(row.cil));
+      return `
+        <div style="font-family:'IBM Plex Sans',Segoe UI,sans-serif; min-width:245px; color:#0F172A;">
+          <div style="font-weight:800; font-size:13px; border-bottom:1px solid #CBD5E1; padding-bottom:4px; margin-bottom:5px;">
+            📍 CIL ${row.cil} • ${row.nome || ""}
+          </div>
+          <div style="font-size:12px; margin-bottom:3px;"><strong>Score Risco:</strong> <span style="color:#DC2626; font-weight:700;">${row.score_risco || 0}/100 (${row.nivel_risco || "BAIXO"})</span></div>
+          <div style="font-size:11px; color:#475569; margin-bottom:4px;">${row.motivo_risco || ""}</div>
+          <div style="font-size:11.5px;"><strong>Local:</strong> ${row.localidade || "—"} (${row.desc_uni || ""})</div>
+          <div style="font-size:11.5px;"><strong>PT:</strong> ${(row.pt || "—").trim()}</div>
+          <div style="font-size:11.5px;"><strong>Dívida Geral:</strong> ${fmtECV(row.valor)} (${row.qtd || 0} fat.)</div>
+          <div style="font-size:11.5px;"><strong>Autos CF1:</strong> ${row.cf1_qtd_autos || 0} (${row.cf1_estado_juridico || "Sem Auto"})</div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button onclick="alternarProgContratoCIL(${row.cil}, event)" style="flex:1; padding:5px 8px; border-radius:4px; border:1px solid ${marcado ? '#059669' : '#2563EB'}; background:${marcado ? '#10B981' : '#EFF6FF'}; color:${marcado ? '#FFFFFF' : '#1D4ED8'}; cursor:pointer; font-weight:700; font-size:11px;">
+              ${marcado ? "✓ Na Brigada" : "📋 Marcar Brigada"}
+            </button>
+            <button onclick="abrirDossiePorCIL(${row.cil})" style="flex:1; padding:5px 8px; background:#0F172A; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:600; font-size:11px;">
+              📋 Ver Dossiê
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function voarParaCILMod1(cil, ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      window.CIL_FOCO_GLOBAL = Number(cil);
+      if (Array.isArray(registosPaginaAtual) && registosPaginaAtual.length) renderizarTabela(registosPaginaAtual);
+
+      let alvo = registosPaginaAtual.find(x => Number(x.cil) === Number(cil))
+        || (window.ULTIMOS_PONTOS_MOD1 || []).find(x => Number(x.cil) === Number(cil));
+      if (!alvo) {
+        try {
+          const r = await fetch(`${SUPABASE_URL}/rest/v1/contratos_santiago?cil=eq.${cil}&limit=1`, { headers: HEADERS });
+          const d = await r.json();
+          if (Array.isArray(d) && d.length) alvo = d[0];
+        } catch (_) {}
+      }
+      if (!alvo) return;
+      const n = alvo.nivel_risco || "BAIXO";
+      const cor = n === "CRÍTICO" ? "#EF4444" : (n === "ALTO" ? "#F59E0B" : (n === "MÉDIO" ? "#06B6D4" : "#10B981"));
+      if (!destacarTelhadoNoMapaGIS(map, layerDestaqueMod1, "santiago-map", alvo.lat, alvo.long, cor, _popupCILMod1HTML(alvo))) {
+        centrarPoligonoPTFallbackGIS(map, "santiago-map", alvo.pt, `CIL ${alvo.cil}`);
+      }
+    }
+
+    function desenharPoligonosMapaMod1(ptsVisiveisSet = null) {
+      if (typeof map === "undefined" || !map || typeof layerPoligonosMod1 === "undefined" || !layerPoligonosMod1) return;
+      layerPoligonosMod1.clearLayers();
+      const malha = window.MALHA_POLIGONOS_PTS;
+      if (!malha || !malha.poligonos) return;
+
+      const fIlha = document.getElementById("f-ilha")?.value || "";
+      const fUni = document.getElementById("f-uni")?.value || "";
+      const fPT = (document.getElementById("f-pt")?.value || "").trim();
+      const metMap = malha.metricas_pt || {};
+      const pntMap = malha.pnt_por_pt || {};
+
+      Object.entries(malha.poligonos).forEach(([ptNome, aneis]) => {
+        const met = metMap[ptNome] || {};
+        if (fPT && ptNome.toLowerCase() !== fPT.toLowerCase()) return;
+        if (!fPT) {
+          if (fIlha && met.ilha && met.ilha !== fIlha) return;
+          if (fUni && met.desc_uni && met.desc_uni !== fUni) return;
+          if (ptsVisiveisSet && ptsVisiveisSet.size > 0 && !ptsVisiveisSet.has(ptNome)) return;
+        }
+        const ehSel = Boolean(fPT && ptNome.toLowerCase() === fPT.toLowerCase());
+        const pctCrit = Number(met.pct_criticos || 0);
+        const corSem = corSemaforoPoligonoGIS(pctCrit);
+        const pnt = pntMap[ptNome];
+        const pntTxt = pnt && pnt.taxa_pnt_pct != null ? `<br>Perda PNT Transformador: <b style="color:#FBBF24;">${Number(pnt.taxa_pnt_pct).toFixed(1)}%</b>` : "";
+
+        const poly = L.polygon(aneis, {
+          color: ehSel ? "#FFFFFF" : corSem,
+          weight: ehSel ? 3.4 : 1.5,
+          opacity: ehSel ? 0.98 : 0.75,
+          fillColor: ehSel ? "#38BDF8" : corSem,
+          fillOpacity: ehSel ? 0.24 : 0.10,
+        });
+        poly.bindTooltip(
+          `<b>Polígono PT: ${ptNome}</b> (${met.desc_uni || "Santiago"})<br>Risco Elevado: <b>${met.criticos_risco || 0}/${met.total_cils || 0}</b> (${pctCrit.toFixed(1)}%)<br>Dívida Exigível: <b>${fmtECV(met.divida_exigivel_ecv || 0)}</b> • CEA: <b>${met.autos_cea || 0}</b>${pntTxt}<br><span style="font-size:10px; opacity:0.85;">Clique para ${ehSel ? "remover filtro do PT" : "isolar este PT"}</span>`,
+          { sticky: true }
+        );
+        poly.on("click", () => selecionarPT(ptNome));
+        poly.addTo(layerPoligonosMod1);
+      });
+    }
+
     function renderizarTabela(linhas) {
       const tbody = document.getElementById("tabela-corpo");
       if (!linhas.length) {
-        tbody.innerHTML = `<tr><td colspan="20" style="text-align:center; padding:32px; color:var(--text-muted);">Nenhum contrato encontrado com os filtros selecionados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="21" style="text-align:center; padding:32px; color:var(--text-muted);">Nenhum contrato encontrado com os filtros selecionados.</td></tr>`;
         return;
       }
 
@@ -286,12 +383,20 @@
           ? `<strong style="color:#F87171; font-family:var(--font-mono); font-size:11.5px;">+${fmtInt(prio.perdaEcvMes)} ECV</strong>`
           : `<span style="color:var(--text-muted); font-size:11px;">—</span>`;
 
+        const marcadoProg = window.CONTRATOS_PROG_SET?.has(Number(row.cil));
+        const temGps = Boolean(row.lat && row.long);
+        const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(row.cil);
+        const btnVoo = `<button class="btn" onclick="voarParaCILMod1(${row.cil}, event)" title="${temGps ? 'Voar até ao telhado no Mapa Satélite' : 'Centrar polígono do PT no Mapa'}" style="padding:1px 5px; font-size:10.5px; margin-right:4px; ${temGps ? 'border-color:rgba(56,189,248,0.45); color:#38BDF8;' : 'opacity:0.55;'}">📍</button>`;
+
         return `
-          <tr onclick="abrirDossie(${idx})" ${isCilIsolado ? 'style="background:rgba(148,163,184,0.08); border-left:3px solid #94A3B8;"' : ''}>
+          <tr onclick="abrirDossie(${idx})" style="${ehFoco ? 'background:rgba(56,189,248,0.15); outline:1px solid rgba(56,189,248,0.45);' : (isCilIsolado ? 'background:rgba(148,163,184,0.08); border-left:3px solid #94A3B8;' : '')}">
+            <td style="text-align:center;" onclick="event.stopPropagation();">
+              <input type="checkbox" ${marcadoProg ? "checked" : ""} onchange="alternarProgContratoCIL(${row.cil}, event)" title="Marcar / Desmarcar CIL para Brigada de Terreno" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" />
+            </td>
             <td style="white-space:nowrap;">${prio.badge}</td>
             <td class="num-right">${perdaBadge}</td>
             <td>${badgeRisco(row.score_risco, row.nivel_risco)}</td>
-            <td class="mono-cell" style="color:var(--accent-cyan); font-weight:600;">${row.cil}</td>
+            <td class="mono-cell" style="color:var(--accent-cyan); font-weight:600; white-space:nowrap;">${btnVoo}${row.cil}</td>
             <td>${row.desc_uni || "—"}</td>
             <td>${row.localidade || "—"}</td>
             <td class="mono-cell" style="color:#E2E8F0;">${(row.pt || "—").trim()}</td>
@@ -377,9 +482,15 @@
 
     function atualizarMapa(linhas, totalGeoFiltro = null) {
       markersLayer.clearLayers();
+      window.ULTIMOS_PONTOS_MOD1 = linhas || [];
       const coords = [];
+      const ptsVisiveis = new Set();
 
-      linhas.forEach((row) => {
+      const ordemCamada = { "BAIXO": 1, "MÉDIO": 2, "ALTO": 3, "CRÍTICO": 4 };
+      const ordenadas = [...(linhas || [])].sort((a, b) => (ordemCamada[a.nivel_risco] || 1) - (ordemCamada[b.nivel_risco] || 1));
+
+      ordenadas.forEach((row) => {
+        if (row.pt && String(row.pt).trim()) ptsVisiveis.add(String(row.pt).trim());
         if (!row.lat || !row.long) return;
         const lat = parseFloat(String(row.lat).replace(",", ".").trim());
         const lng = parseFloat(String(row.long).replace(",", ".").trim());
@@ -388,34 +499,31 @@
         coords.push([lat, lng]);
         const n = row.nivel_risco || "BAIXO";
         const cor = n === "CRÍTICO" ? "#EF4444" : (n === "ALTO" ? "#F59E0B" : (n === "MÉDIO" ? "#06B6D4" : "#10B981"));
+        const marcado = window.CONTRATOS_PROG_SET?.has(Number(row.cil));
 
         const marker = L.circleMarker([lat, lng], {
-          radius: n === "CRÍTICO" ? 7 : (n === "ALTO" ? 6 : 4.5),
+          renderer: typeof rendererMod1Canvas !== "undefined" ? rendererMod1Canvas : undefined,
+          radius: marcado ? 7.2 : (n === "CRÍTICO" ? 5.8 : (n === "ALTO" ? 5.0 : 4.0)),
           fillColor: cor,
-          color: "#070A0F",
-          weight: 1.2,
-          opacity: 1,
-          fillOpacity: 0.9
+          color: marcado ? "#FFFFFF" : cor,
+          weight: marcado ? 2.2 : 1.1,
+          opacity: 0.95,
+          fillOpacity: n === "CRÍTICO" ? 0.88 : 0.74
         });
 
-        marker.bindPopup(`
-          <div style="font-family:'IBM Plex Sans',sans-serif; min-width:240px; color:#0F172A;">
-            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">CIL ${row.cil} • ${row.nome || ""}</div>
-            <div style="font-size:12px; margin-bottom:4px;"><strong>Score Risco:</strong> <span style="color:#DC2626; font-weight:700;">${row.score_risco || 0}/100 (${row.nivel_risco || "BAIXO"})</span></div>
-            <div style="font-size:11.5px; color:#475569; margin-bottom:4px;">${row.motivo_risco || ""}</div>
-            <div style="font-size:12px;"><strong>Localidade:</strong> ${row.localidade || "—"} (${row.desc_uni || ""})</div>
-            <div style="font-size:12px;"><strong>PT:</strong> ${(row.pt || "—").trim()}</div>
-            <div style="font-size:12px;"><strong>Dívida Geral:</strong> ${fmtECV(row.valor)} (${row.qtd || 0} fat.)</div>
-            <div style="font-size:12px;"><strong>Autos CF1:</strong> ${row.cf1_qtd_autos || 0} (${row.cf1_estado_juridico || "Sem Auto"})</div>
-            <div style="font-size:12px;"><strong>Cobrança 2026:</strong> ${fmtECV(row.cob_valor_total)} (${row.status_cobranca || "—"})</div>
-            <button onclick="abrirDossiePorCIL(${row.cil})" style="margin-top:8px; width:100%; padding:6px; background:#0F172A; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:600;">
-              📋 Ver Dossiê Completo (CIL ${row.cil})
-            </button>
-          </div>
-        `);
+        marker.bindTooltip(
+          `<b>CIL ${row.cil}</b> • ${row.nome || ""}<br>PT: <b>${(row.pt || "—").trim()}</b> • ${row.localidade || ""}<br>Risco: <b>${row.score_risco || 0}/100 (${n})</b> • Dívida: <b>${fmtECV(row.valor)}</b>`
+        );
+        marker.bindPopup(() => _popupCILMod1HTML(row));
 
         markersLayer.addLayer(marker);
       });
+
+      if (!window.MALHA_POLIGONOS_PTS) {
+        carregarMalhaPoligonosGIS().then(() => desenharPoligonosMapaMod1(ptsVisiveis));
+      } else {
+        desenharPoligonosMapaMod1(ptsVisiveis);
+      }
 
       const sufixoTotal = (totalGeoFiltro !== null && totalGeoFiltro > coords.length)
         ? ` de ${fmtInt(totalGeoFiltro)} georref.`
@@ -423,6 +531,8 @@
       document.getElementById("map-count-badge").textContent = `${fmtInt(coords.length)}${sufixoTotal}`;
       if (coords.length > 0) {
         map.fitBounds(L.latLngBounds(coords), { padding: [28, 28], maxZoom: 16 });
+      } else if (layerPoligonosMod1 && layerPoligonosMod1.getBounds().isValid()) {
+        map.fitBounds(layerPoligonosMod1.getBounds(), { padding: [28, 28], maxZoom: 16 });
       }
     }
 
