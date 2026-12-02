@@ -425,17 +425,34 @@
     }
 
     function filtrarConcelhoDivida(concelho) {
-      resetarFiltrosDividaInputs();
       const el = document.getElementById("div-uni");
-      if (el) el.value = concelho;
+      if (!el) return;
+      if (el.value === concelho) {
+        el.value = "";
+      } else {
+        resetarFiltrosDividaInputs();
+        el.value = concelho;
+      }
       aplicarFiltrosDivida(1);
     }
 
     function filtrarPTDivida(pt) {
-      resetarFiltrosDividaInputs();
       const el = document.getElementById("div-localidade");
-      if (el) el.value = pt;
-      carregarRoteiroPT(pt);
+      if (!el) return;
+      if (el.value.trim().toLowerCase() === String(pt || "").trim().toLowerCase()) {
+        el.value = "";
+      } else {
+        el.value = pt;
+        carregarRoteiroPT(pt);
+      }
+      aplicarFiltrosDivida(1);
+    }
+
+    function toggleBrigadaMod3() {
+      const sel = document.getElementById("div-faixa");
+      if (!sel) return;
+      sel.value = sel.value === "prog_x" ? "todas" : "prog_x";
+      if (typeof atualizarBadgesProgContratos === "function") atualizarBadgesProgContratos();
       aplicarFiltrosDivida(1);
     }
 
@@ -493,7 +510,8 @@
       if (cob) p.append("status_cobranca", `eq.${cob}`);
 
       // Faixas de Dívida, Prescrição (> 5 anos), Baixa por Dívida e Titularidade (CIL + ID)
-      if (faixa === "grandes") p.append("valor", "gte.1000000");
+      if (faixa === "prog_x") p.append("prog", "eq.x");
+      else if (faixa === "grandes") p.append("valor", "gte.1000000");
       else if (faixa === "250k") p.append("valor", "gte.250000");
       else if (faixa === "50k") p.append("valor", "gte.50000");
       else if (faixa === "10k") p.append("valor", "gte.10000");
@@ -568,13 +586,16 @@
 
       const tbody = document.getElementById("tabela-divida-corpo");
       if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:32px; color:var(--text-secondary);">Consultando devedores no Supabase...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding:32px; color:var(--text-secondary);">Consultando devedores no Supabase...</td></tr>`;
       }
 
       const params = construirParamsDivida();
       params.append("limit", PAGE_SIZE);
       params.append("offset", offset);
 
+      if (typeof atualizarBadgesProgContratos === "function") atualizarBadgesProgContratos();
+      iniciarMapaDividaMod3();
+      if (pagina === 1) carregarMapaDividaMod3(token);
       atualizarKPIsDivida(token);
 
       try {
@@ -1094,9 +1115,17 @@
           ? `<div style="font-weight:700; color:#E0F2FE;">${r.nome}${badgesMulti}</div><span class="badge" style="background:rgba(6,182,212,0.25); color:#22D3EE; border:1px solid #06B6D4; font-size:9.5px; font-weight:700; margin-top:2px; display:inline-block;">💧 CONTA ESPECIAL AdS (ÁGUA)</span>`
           : `<span style="font-weight:500;">${isCilIsolado ? "CONTA TÉCNICA S/ CIL DEFINIDO (468 CLIENTES)" : (r.nome || '—')}</span>${badgesMulti}`;
 
+        const marcadoProg = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+        const temGps = Boolean(r.lat && r.long);
+        const ehFoco = Number(window.CIL_FOCO_GLOBAL) === Number(r.cil);
+        const btnVooDiv = `<button class="btn" onclick="voarParaCILMod3(${r.cil}, event)" title="${temGps ? 'Voar até ao telhado deste devedor no Mapa Satélite' : 'Centrar polígono PT no Mapa'}" style="padding:1px 5px; font-size:10.5px; margin-right:4px; ${temGps ? 'border-color:rgba(56,189,248,0.45); color:#38BDF8;' : 'opacity:0.55;'}">📍</button>`;
+
         return `
-          <tr ${rowStyle}>
-            <td style="font-family:var(--font-mono); font-weight:600; color:var(--accent-cyan);">${r.cil}</td>
+          <tr ${ehFoco ? 'style="background:rgba(56,189,248,0.16); outline:1px solid rgba(56,189,248,0.45);"' : rowStyle}>
+            <td style="text-align:center;">
+              <input type="checkbox" ${marcadoProg ? "checked" : ""} onchange="alternarProgContratoCIL(${r.cil}, event)" title="Marcar / Desmarcar para Piquete / Brigada" style="cursor:pointer; accent-color:#10B981; width:14px; height:14px;" />
+            </td>
+            <td style="font-family:var(--font-mono); font-weight:600; color:var(--accent-cyan); white-space:nowrap;">${btnVooDiv}${r.cil}</td>
             <td style="font-family:var(--font-mono); color:var(--text-muted);">${r.id_cliente || r.id || '—'}</td>
             <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${r.nome || ''}">${nomeHtml}</td>
             <td><span class="badge" style="background:#131C2B; border:1px solid var(--border-bright);">${r.desc_uni || '—'}</span></td>
@@ -1326,6 +1355,242 @@
         await salvarOuBaixarCSV(`EDEC_Divida_Santiago_${dados.length}_devedores_${new Date().toISOString().slice(0,10)}.csv`, "\uFEFF" + csvLinhas.join("\n"));
       } catch (e) {
         alert("Erro ao exportar CSV de dívida: " + e.message);
+      }
+    }
+
+    // =========================================================================
+    // MOTOR GIS DE DÍVIDA & PIQUETES (POLÍGONOS PT SEMAFÓRICOS + CANVAS CIL)
+    // =========================================================================
+    let mapMod3Divida = null;
+    let rendererMod3Canvas = null;
+    let layerSatMod3 = null;
+    let layerRuasMod3 = null;
+    let layerPoligonosMod3 = null;
+    let layerPontosMod3 = null;
+    let layerDestaqueMod3 = null;
+    let usandoRuasMod3 = false;
+    let ultimosPontosMod3 = [];
+
+    function iniciarMapaDividaMod3() {
+      const box = document.getElementById("map-mod3-divida");
+      if (!box || typeof L === "undefined") return;
+      if (!mapMod3Divida) {
+        rendererMod3Canvas = L.canvas({ padding: 0.5 });
+        mapMod3Divida = L.map("map-mod3-divida", { zoomControl: true, preferCanvas: true }).setView([15.05, -23.60], 11);
+        layerSatMod3 = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Satellite Hybrid" });
+        layerRuasMod3 = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Maps" });
+        layerSatMod3.addTo(mapMod3Divida);
+        layerPoligonosMod3 = L.featureGroup().addTo(mapMod3Divida);
+        layerPontosMod3 = L.featureGroup().addTo(mapMod3Divida);
+        layerDestaqueMod3 = L.featureGroup().addTo(mapMod3Divida);
+      }
+      setTimeout(() => mapMod3Divida.invalidateSize(), 80);
+    }
+
+    function alternarCamadaMapaMod3() {
+      if (!mapMod3Divida) return;
+      usandoRuasMod3 = !usandoRuasMod3;
+      if (usandoRuasMod3) {
+        mapMod3Divida.removeLayer(layerSatMod3);
+        layerRuasMod3.addTo(mapMod3Divida);
+      } else {
+        mapMod3Divida.removeLayer(layerRuasMod3);
+        layerSatMod3.addTo(mapMod3Divida);
+      }
+    }
+
+    function centrarMapaMod3() {
+      if (!mapMod3Divida) return;
+      const bPts = layerPontosMod3?.getBounds();
+      if (bPts && bPts.isValid()) {
+        mapMod3Divida.fitBounds(bPts, { padding: [24, 24], maxZoom: 16 });
+        return;
+      }
+      const bPoly = layerPoligonosMod3?.getBounds();
+      if (bPoly && bPoly.isValid()) {
+        mapMod3Divida.fitBounds(bPoly, { padding: [24, 24], maxZoom: 16 });
+      }
+    }
+
+    function corPoligonoDividaExigivel(divExig) {
+      if (divExig >= 35000000) return "#EF4444";
+      if (divExig >= 15000000) return "#F59E0B";
+      if (divExig >= 5000000) return "#38BDF8";
+      return "#10B981";
+    }
+
+    function _popupDevedorMod3HTML(r) {
+      const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+      return `
+        <div style="font-family:Segoe UI,sans-serif; font-size:11.5px; line-height:1.45; min-width:240px; color:#0F172A;">
+          <div style="font-weight:800; font-size:12.5px; border-bottom:1px solid #CBD5E1; padding-bottom:4px; margin-bottom:5px;">
+            💰 CIL ${r.cil} • ${r.nome || ""}
+          </div>
+          <div><b>Local / PT:</b> ${r.localidade || "—"} • PT <b>${(r.pt || "—").trim()}</b></div>
+          <div><b>Dívida Total:</b> <span style="color:#DC2626; font-weight:800;">${fmtECV(r.valor)}</span> (${r.qtd || 0} fat.)</div>
+          <div><b>Cobrança 2026:</b> ${fmtECV(r.cob_valor_total || 0)} (${r.status_cobranca || "—"})</div>
+          ${(r.cf1_qtd_autos || 0) > 0 ? `<div style="color:#B91C1C; font-weight:700;">⚡ Autos CF1: ${r.cf1_qtd_autos}</div>` : ""}
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button onclick="alternarProgContratoCIL(${r.cil}, event)" style="flex:1; padding:4px 8px; border-radius:4px; border:1px solid ${marcado ? '#059669' : '#2563EB'}; background:${marcado ? '#10B981' : '#EFF6FF'}; color:${marcado ? '#FFFFFF' : '#1D4ED8'}; font-weight:700; font-size:11px; cursor:pointer;">
+              ${marcado ? "✓ No Piquete" : "📋 Marcar Piquete"}
+            </button>
+            <button onclick="abrirDossiePorCIL(${r.cil})" style="padding:4px 8px; border-radius:4px; border:none; background:#0F172A; color:#FFFFFF; font-weight:600; font-size:11px; cursor:pointer;">
+              📋 Ficha
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function carregarMapaDividaMod3(token) {
+      const badge = document.getElementById("m3-map-badge");
+      if (!mapMod3Divida) iniciarMapaDividaMod3();
+      if (!mapMod3Divida) return;
+      if (badge) badge.textContent = "⏳ A carregar mapa GIS...";
+
+      try {
+        const maxPts = parseInt(document.getElementById("m3-map-limit")?.value || "2500", 10);
+        const baseP = construirParamsDivida();
+        baseP.append("lat", "not.is.null");
+        baseP.append("long", "not.is.null");
+        baseP.append("select", "cil,nome,localidade,desc_uni,pt,lat,long,valor,qtd,cob_valor_total,status_cobranca,cf1_qtd_autos");
+
+        const p1 = new URLSearchParams(baseP);
+        p1.append("limit", "1000");
+        p1.append("offset", "0");
+
+        const [r1] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/contratos_santiago?${p1.toString()}`, { headers: { ...HEADERS, "Prefer": "count=exact" } }),
+          carregarMalhaPoligonosGIS(),
+        ]);
+        if (token && token !== tokenFiltroDivida) return;
+
+        const range = r1.headers.get("Content-Range") || "0-0/0";
+        const totGeo = parseInt((range.split("/")[1]) || "0", 10);
+        let pts = await r1.json();
+        if (!Array.isArray(pts)) pts = [];
+
+        const alvo = Math.min(totGeo, maxPts);
+        if (alvo > 1000 && pts.length === 1000) {
+          const offs = [];
+          for (let o = 1000; o < alvo; o += 1000) offs.push(o);
+          const lotes = await Promise.all(offs.map(async o => {
+            const px = new URLSearchParams(baseP);
+            px.append("limit", "1000");
+            px.append("offset", String(o));
+            const rx = await fetch(`${SUPABASE_URL}/rest/v1/contratos_santiago?${px.toString()}`, { headers: HEADERS });
+            return rx.json();
+          }));
+          lotes.forEach(arr => { if (Array.isArray(arr)) pts.push(...arr); });
+        }
+        if (token && token !== tokenFiltroDivida) return;
+        ultimosPontosMod3 = pts;
+        renderizarCamadasMapaDividaMod3(pts, totGeo);
+      } catch (e) {
+        console.warn("Aviso mapa dívida:", e);
+        if (badge) badge.textContent = "Mapa indisponível";
+      }
+    }
+
+    function renderizarCamadasMapaDividaMod3(linhas, totGeo = 0) {
+      if (!mapMod3Divida) return;
+      layerPoligonosMod3.clearLayers();
+      layerPontosMod3.clearLayers();
+
+      const fIlha = document.getElementById("div-ilha")?.value || "";
+      const fUni = document.getElementById("div-uni")?.value || "";
+      const fLoc = (document.getElementById("div-localidade")?.value || "").trim();
+      const malha = window.MALHA_POLIGONOS_PTS;
+      const ptsVis = new Set((linhas || []).map(x => String(x.pt || "").trim()).filter(Boolean));
+
+      if (malha && malha.poligonos) {
+        const metMap = malha.metricas_pt || {};
+        const pntMap = malha.pnt_por_pt || {};
+        Object.entries(malha.poligonos).forEach(([ptNome, aneis]) => {
+          const met = metMap[ptNome] || {};
+          const matchPT = fLoc && ptNome.toLowerCase() === fLoc.toLowerCase();
+          if (fLoc && !matchPT && !ptsVis.has(ptNome)) return;
+          if (!fLoc) {
+            if (fIlha && met.ilha && met.ilha !== fIlha) return;
+            if (fUni && met.desc_uni && met.desc_uni !== fUni) return;
+            if (ptsVis.size > 0 && !ptsVis.has(ptNome)) return;
+          }
+          const divExig = Number(met.divida_exigivel_ecv || 0);
+          const corSem = corPoligonoDividaExigivel(divExig);
+          const pnt = pntMap[ptNome];
+          const pntHtml = pnt && pnt.taxa_pnt_pct != null ? `<br>Perda PNT: <b style="color:#FBBF24;">${Number(pnt.taxa_pnt_pct).toFixed(1)}%</b>` : "";
+          const poly = L.polygon(aneis, {
+            color: matchPT ? "#FFFFFF" : corSem,
+            weight: matchPT ? 3.4 : 1.5,
+            opacity: matchPT ? 0.98 : 0.78,
+            fillColor: matchPT ? "#38BDF8" : corSem,
+            fillOpacity: matchPT ? 0.24 : 0.11,
+          });
+          poly.bindTooltip(
+            `<b>Polígono PT: ${ptNome}</b> (${met.desc_uni || "Santiago"})<br>Dívida Exigível: <b>${fmtECV(divExig)}</b> (${met.cils_devedores || 0} dev.)<br>Dívida Total: ${fmtECV(met.divida_total_ecv || 0)}${pntHtml}<br><span style="font-size:10px; opacity:0.85;">Clique para ${matchPT ? "remover filtro do PT" : "isolar devedores deste PT"}</span>`,
+            { sticky: true }
+          );
+          poly.on("click", () => filtrarPTDivida(ptNome));
+          poly.addTo(layerPoligonosMod3);
+        });
+      }
+
+      const coords = [];
+      const ord = [...(linhas || [])].sort((a, b) => Number(a.valor || 0) - Number(b.valor || 0));
+      ord.forEach(r => {
+        const la = parseFloat(String(r.lat || "").replace(",", ".").trim());
+        const lo = parseFloat(String(r.long || "").replace(",", ".").trim());
+        if (isNaN(la) || isNaN(lo) || la < 14 || la > 18 || lo < -26 || lo > -22) return;
+        coords.push([la, lo]);
+        const v = Number(r.valor || 0);
+        const cor = v >= 250000 ? "#EF4444" : (v >= 50000 ? "#F59E0B" : (v >= 15000 ? "#38BDF8" : "#10B981"));
+        const marcado = window.CONTRATOS_PROG_SET?.has(Number(r.cil));
+        const mk = L.circleMarker([la, lo], {
+          renderer: rendererMod3Canvas || undefined,
+          radius: marcado ? 6.8 : (v >= 250000 ? 5.6 : 4.2),
+          color: marcado ? "#FFFFFF" : cor,
+          weight: marcado ? 2.2 : 1.1,
+          fillColor: cor,
+          fillOpacity: v >= 250000 ? 0.88 : 0.74,
+        });
+        mk.bindTooltip(`<b>CIL ${r.cil}</b> • ${r.nome || ""}<br>PT: <b>${(r.pt || "—").trim()}</b> • Dívida: <b>${fmtECV(v)}</b> (${r.qtd || 0} fat.)`);
+        mk.bindPopup(() => _popupDevedorMod3HTML(r));
+        mk.addTo(layerPontosMod3);
+      });
+
+      const badge = document.getElementById("m3-map-badge");
+      if (badge) {
+        badge.textContent = totGeo > coords.length
+          ? `${fmtInt(coords.length)} de ${fmtInt(totGeo)} georref.`
+          : `${fmtInt(coords.length)} georref.`;
+      }
+      if (coords.length > 0) {
+        mapMod3Divida.fitBounds(L.latLngBounds(coords), { padding: [24, 24], maxZoom: 16 });
+      } else {
+        centrarMapaMod3();
+      }
+    }
+
+    async function voarParaCILMod3(cil, ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      window.CIL_FOCO_GLOBAL = Number(cil);
+      if (Array.isArray(registosDividaPagina) && registosDividaPagina.length) renderizarTabelaDivida(registosDividaPagina);
+
+      let alvo = (registosDividaPagina || []).find(x => Number(x.cil) === Number(cil))
+        || (ultimosPontosMod3 || []).find(x => Number(x.cil) === Number(cil))
+        || (clientesRoteiroPT || []).find(x => Number(x.cil) === Number(cil));
+      if (!alvo || (!alvo.lat && !alvo.long)) {
+        try {
+          const r = await fetch(`${SUPABASE_URL}/rest/v1/contratos_santiago?cil=eq.${cil}&limit=1`, { headers: HEADERS });
+          const d = await r.json();
+          if (Array.isArray(d) && d.length) alvo = d[0];
+        } catch (_) {}
+      }
+      if (!alvo) return;
+      const v = Number(alvo.valor || 0);
+      const cor = v >= 250000 ? "#EF4444" : (v >= 50000 ? "#F59E0B" : "#38BDF8");
+      if (!destacarTelhadoNoMapaGIS(mapMod3Divida, layerDestaqueMod3, "map-mod3-divida", alvo.lat, alvo.long, cor, _popupDevedorMod3HTML(alvo))) {
+        centrarPoligonoPTFallbackGIS(mapMod3Divida, "map-mod3-divida", alvo.pt, `CIL ${alvo.cil}`);
       }
     }
 
