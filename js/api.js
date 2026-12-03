@@ -72,7 +72,7 @@
       const qtd = window.CONTRATOS_PROG_SET.size;
       [
         { id: "m1-badge-prog", ativo: (document.getElementById("f-prioridade")?.value === "PROG_X") },
-        { id: "m2-badge-prog", ativo: false },
+        { id: "m2-badge-prog", ativo: Boolean(window._m2FiltroBrigadaAtivo) },
         { id: "m3-badge-prog", ativo: (document.getElementById("div-faixa")?.value === "prog_x") },
         { id: "m5-badge-prog", ativo: Boolean(window._os5FiltroProgAtivo) },
       ].forEach(({ id, ativo }) => {
@@ -239,10 +239,53 @@
       aplicarFiltrosDivida(1);
     }
 
+    window.MODULO_ATIVO_ATUAL = "mod1";
+
+    function resetarFiltrosModuloAtivo() {
+      const m = window.MODULO_ATIVO_ATUAL || "mod1";
+      if (m === "mod0" && typeof selecionarUnidadeGold === "function") selecionarUnidadeGold("TODAS");
+      else if (m === "mod2" && typeof limparFiltrosMod2 === "function") limparFiltrosMod2();
+      else if (m === "mod3" && typeof resetarFiltrosDivida === "function") resetarFiltrosDivida();
+      else if (m === "mod4") {
+        ["p4-filtro-risco", "p4-filtro-regra", "p4-filtro-uni", "p4-filtro-localidade", "p4-filtro-pt", "p4-filtro-modelo", "p4-filtro-busca"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        if (typeof popularFiltrosPrepago === "function") popularFiltrosPrepago();
+        if (typeof aplicarFiltrosPrepago === "function") aplicarFiltrosPrepago(true);
+      } else if (m === "mod5" && typeof limparFiltrosOrdensServico === "function") {
+        limparFiltrosOrdensServico();
+      } else if (typeof resetarTodosFiltros === "function") {
+        resetarTodosFiltros();
+      }
+    }
+
+    function exportarCSVModuloAtivo(btnEl) {
+      const m = window.MODULO_ATIVO_ATUAL || "mod1";
+      if (m === "mod0" && typeof exportarBrigadasScoreV2CSV === "function") return exportarBrigadasScoreV2CSV();
+      if (m === "mod2" && typeof exportarPTsBalancoCSV === "function") return exportarPTsBalancoCSV();
+      if (m === "mod3" && typeof exportarCSVDivida === "function") return exportarCSVDivida();
+      if (m === "mod4" && typeof exportarPrepagoCSV === "function") return exportarPrepagoCSV(btnEl);
+      if (m === "mod5" && typeof exportarDesdobramentoFamiliasCSV === "function") return exportarDesdobramentoFamiliasCSV(btnEl);
+      if (typeof exportarCSVFiltrado === "function") return exportarCSVFiltrado();
+    }
+
     function selecionarModulo(modId) {
+      window.MODULO_ATIVO_ATUAL = modId;
       document.querySelectorAll(".mod-tab-btn").forEach(btn => btn.classList.remove("active"));
       const btnAtivo = document.getElementById(`tab-btn-${modId}`);
       if (btnAtivo) btnAtivo.classList.add("active");
+
+      const nomesMod = {
+        mod0: "MÓDULO 0 ATIVO • VISÃO GOLD",
+        mod1: "MÓDULO 1 ATIVO • TRIAGEM & PERDAS",
+        mod2: "MÓDULO 2 ATIVO • BALANÇO PT & GIS",
+        mod3: "MÓDULO 3 ATIVO • GESTÃO DE DÍVIDA",
+        mod4: "MÓDULO 4 ATIVO • PRÉ-PAGAMENTO",
+        mod5: "MÓDULO 5 ATIVO • ORDENS DE SERVIÇO",
+      };
+      const lblMod = document.getElementById("lbl-modulo-ativo");
+      if (lblMod) lblMod.textContent = `ARQUITETURA MODULAR EDEC • ${nomesMod[modId] || modId.toUpperCase()}`;
 
       const paneMod0 = document.getElementById("modulo-mod0");
       const paneMod1 = document.getElementById("modulo-mod1");
@@ -393,6 +436,7 @@
         popularSelect("f-anomalia", d.anomalias || [], true);
         popularSelect("f-mat-cont", d.mat_contador || []);
         const dlPts = document.getElementById("lista-pts-opcoes");
+        window.LISTA_PTS_EXATOS = new Set((d.pts || []).map(pt => String(pt).trim().toLowerCase()).filter(Boolean));
         if (dlPts && Array.isArray(d.pts)) {
           dlPts.innerHTML = d.pts.map(pt => `<option value="${pt}"></option>`).join("");
         }
@@ -481,13 +525,16 @@
       if (prioridade === "PROG_X") {
         params.append("prog", "eq.x");
       } else if (prioridade === "P1") {
-        params.append("or", "(cf1_qtd_autos.gte.2,and(score_risco.gte.60,faturacao_alerta_desvio.eq.Desv_Fat))");
+        params.append("or", "(cf1_qtd_autos.gte.2,cf1_estado_juridico.in.(Enviado ao MP,A enviar ao MP),and(score_risco.gte.60,faturacao_alerta_desvio.eq.Desv_Fat))");
       } else if (prioridade === "P2") {
         params.append("faturacao_alerta_desvio", "eq.Desv_Fat");
+        params.append("est_ctr", "eq.Contrato em Vigor");
       } else if (prioridade === "P3") {
-        params.append("or", "(cf1_qtd_autos.eq.1,and(mat_leitura.eq.> 5 meses,anomalia.not.is.null))");
+        params.append("or", "(cf1_qtd_autos.eq.1,score_risco.gte.40,and(mat_leitura.eq.> 5 meses,anomalia.not.is.null))");
       } else if (prioridade === "P4") {
-        params.append("mat_contador", "eq.> 20 ano");
+        params.append("or", "(mat_contador.eq.> 20 ano,mat_leitura.eq.> 5 meses)");
+      } else if (prioridade === "P5") {
+        params.append("and", "(cf1_qtd_autos.eq.0,score_risco.lt.40,or(faturacao_alerta_desvio.is.null,faturacao_alerta_desvio.neq.Desv_Fat),or(mat_contador.is.null,mat_contador.neq.> 20 ano),or(mat_leitura.is.null,mat_leitura.neq.> 5 meses))");
       }
 
       if (risco === "CRITICO_ALTO") {
@@ -501,7 +548,13 @@
       if (matCont) params.append("mat_contador", `eq.${matCont}`);
       if (matLeit) params.append("mat_leitura", `eq.${matLeit}`);
       if (desvio) params.append("faturacao_alerta_desvio", `eq.${desvio}`);
-      if (pt) params.append("pt", `ilike.*${pt}*`);
+      if (pt) {
+        if (window.LISTA_PTS_EXATOS?.has(pt.toLowerCase())) {
+          params.append("pt", `ilike.${pt}`);
+        } else {
+          params.append("pt", `ilike.*${pt}*`);
+        }
+      }
 
       // Filtros de Autos de Fraude CF1
       if (cf1 === "__COM_CF1__") {
@@ -796,18 +849,34 @@
       const tipoBuscaSel = document.getElementById("f-tipo-busca").value;
       const infoBusca = interpretarBusca(rawBusca, tipoBuscaSel);
 
-      const risco = document.getElementById("f-risco").value || null;
+      let risco = document.getElementById("f-risco").value || null;
       const uni = document.getElementById("f-uni").value || null;
-      const cf1 = document.getElementById("f-cf1").value || null;
+      let cf1 = document.getElementById("f-cf1").value || null;
       const cobranca = document.getElementById("f-cobranca").value || null;
-      const estado = document.getElementById("f-estado").value || null;
+      let estado = document.getElementById("f-estado").value || null;
       const grupo = document.getElementById("f-grupo").value || null;
-      const anom = document.getElementById("f-anomalia").value || null;
-      const desvio = document.getElementById("f-desvio").value || null;
-      const matCont = document.getElementById("f-mat-cont").value || null;
-      const matLeit = document.getElementById("f-mat-leit").value || null;
+      let anom = document.getElementById("f-anomalia").value || null;
+      let desvio = document.getElementById("f-desvio").value || null;
+      let matCont = document.getElementById("f-mat-cont").value || null;
+      let matLeit = document.getElementById("f-mat-leit").value || null;
       const pt = document.getElementById("f-pt").value.trim() || null;
       const divida = document.getElementById("f-divida").value || null;
+      const prioridade = document.getElementById("f-prioridade")?.value || "";
+
+      // Mapear Prioridade de Vistoria para o motor de resumo dos KPIs
+      if (prioridade === "P1") {
+        if (!risco) risco = "CRÍTICO";
+        if (!desvio && !cf1) desvio = "Desv_Fat";
+      } else if (prioridade === "P2") {
+        if (!desvio) desvio = "Desv_Fat";
+        if (!estado) estado = "Contrato em Vigor";
+      } else if (prioridade === "P3") {
+        if (!risco) risco = "CRITICO_ALTO";
+      } else if (prioridade === "P4") {
+        if (!matCont && !matLeit) matCont = "> 20 ano";
+      } else if (prioridade === "P5") {
+        if (!risco) risco = "BAIXO";
+      }
 
       let dividaRpc = divida;
       let estadoRpc = estado;
@@ -938,12 +1007,12 @@
         const pctGeo = total > 0 ? ((d.com_geo / total) * 100).toFixed(1) : "0.0";
         document.getElementById("kpi-geo-sub").textContent = `${pctGeo}% georreferenciado em PTs`;
 
-        // Atualizar Estimador de Perdas Não Técnicas (MWh & ECV)
+        // Atualizar Estimador de Perdas Não Técnicas (MWh & ECV @ 35,81 ECV/kWh real EDEC Sul)
         const qtdDesvio = d.com_desvio_fat || 0;
-        const medFatGeral = d.media_med_fat || 145; // kWh médio mensal
+        const medFatGeral = d.media_med_fat || 145;
         const mwhMes = Math.round((qtdDesvio * medFatGeral) / 1000);
-        const tarifaMediaECV = 26; // ~26 ECV/kWh tarifa média de Santiago
-        const ecvMes = (qtdDesvio * medFatGeral) * tarifaMediaECV;
+        const tarifaMediaECV = 35.81;
+        const ecvMes = Math.round((qtdDesvio * medFatGeral) * tarifaMediaECV);
         const ecvAno = ecvMes * 12;
 
         const elMwh = document.getElementById("diag-mwh-estimado");
