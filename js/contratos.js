@@ -56,7 +56,12 @@
         const selCob = document.getElementById("f-cobranca");
         selCob.value = (selCob.value === "Devedor Sem Pagamento 2026") ? "" : "Devedor Sem Pagamento 2026";
       } else if (tipo === "fraude") {
-        document.getElementById("f-anomalia").value = "Suspeita de Fraude";
+        const selAnom = document.getElementById("f-anomalia");
+        if (selAnom) {
+          const optFraude = Array.from(selAnom.options).find(o => o.value && o.value.toLowerCase().includes("fraude"));
+          const valAlvo = optFraude ? optFraude.value : "__COM_ANOMALIA__";
+          selAnom.value = (selAnom.value === valAlvo) ? "" : valAlvo;
+        }
       }
       aplicarFiltros(1);
     }
@@ -109,6 +114,9 @@
 
         document.getElementById("lbl-range").textContent = `${fmtInt(totalRegistosFiltrados)} contratos encontrados`;
         document.getElementById("table-total-badge").textContent = `${fmtInt(totalRegistosFiltrados)} registos`;
+        if (document.getElementById("f-prioridade")?.value) {
+          document.getElementById("kpi-contratos").textContent = fmtInt(totalRegistosFiltrados);
+        }
 
         renderizarTabela(registosPaginaAtual);
         atualizarPaginacao();
@@ -169,14 +177,14 @@
       const matCont = row.mat_contador || "";
       const anom = row.anomalia || "";
 
-      // Cálculo de Perda Estimada em ECV/mês (Tarifa Média: 26 ECV/kWh)
+      // Cálculo de Perda Estimada em ECV/mês (Tarifa Média Real EDEC Sul: 35,81 ECV/kWh)
       let kwhPerdido = 0;
       if (desvio && medFat > 0) {
         kwhPerdido = medFat; // Consumo mensal esperado que zerou no trimestre
       } else if (matCont === "> 20 ano" && medFat > 0) {
         kwhPerdido = Math.round(medFat * 0.20); // Submedição típica de 20%
       }
-      const perdaEcvMes = Math.round(kwhPerdido * 26);
+      const perdaEcvMes = Math.round(kwhPerdido * 35.81);
 
       // Classificação 1 a 5 Estrelas
       // P1: Emergencial 24h
