@@ -2091,7 +2091,7 @@
               <span class="brand-tag" style="background:#EBF5FB; color:#2B6CB0; border-color:#BEE3F8;">Google Maps / Leaflet</span>
             </h2>
             <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
-              Polígonos oficiais dos Postos de Transformação (PTs) medidos • Balanço Energético Injetada (SL7000) vs Faturada (BT + IP)
+              Polígonos oficiais dos Postos de Transformação (PTs) medidos • Balanço Energético Injetada (SL7000) vs Contabilizada (Pós-Pago BT + IP + Vendas Pré-Pago)
             </p>
           </div>
         </div>
@@ -2126,7 +2126,7 @@
           <div class="kpi-sub" id="m2-kpi-inj-sub">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>ENERGIA FATURADA</span><span>EDEC SUL (BT + IP)</span></div>
+          <div class="kpi-label"><span>ENERGIA CONTABILIZADA</span><span>PÓS-PAGO + IP + PRÉ-PAGO</span></div>
           <div class="kpi-value" style="color:#34D399;" id="m2-kpi-fat">--</div>
           <div class="kpi-sub" id="m2-kpi-fat-sub">--</div>
         </div>
@@ -2209,14 +2209,25 @@
                 </div>
               </div>
 
-              <!-- Faturada Regular -->
+              <!-- Faturada Pós-Pago Regular -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
-                  <span style="color:#59A14F; font-weight:600;" id="pt-lbl-fat-pct">📗 Faturada (Clientes + IP):</span>
+                  <span style="color:#59A14F; font-weight:600;" id="pt-lbl-fat-pct">📗 Pós-Pago (Clientes + IP):</span>
                   <span style="font-family:var(--font-mono); color:#59A14F; font-weight:700;" id="pt-sel-faturada">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
                   <div class="flow-bar-fill" style="width:0%; background:#59A14F;" id="pt-bar-faturada"></div>
+                </div>
+              </div>
+
+              <!-- Vendas Pré-Pago (Tokens STS) -->
+              <div class="flow-bar-row">
+                <div class="flow-bar-labels">
+                  <span style="color:#14B8A6; font-weight:600;" id="pt-lbl-prepago-pct">💳 Vendas Pré-Pago (Tokens):</span>
+                  <span style="font-family:var(--font-mono); color:#14B8A6; font-weight:700;" id="pt-sel-prepago">-- MWh</span>
+                </div>
+                <div class="flow-bar-track">
+                  <div class="flow-bar-fill" style="width:0%; background:#14B8A6;" id="pt-bar-prepago"></div>
                 </div>
               </div>
 
@@ -2323,7 +2334,7 @@
       <div class="table-container" style="padding:14px 16px;">
         <div class="panel-header" style="margin-bottom:10px;">
           <div class="panel-title">
-            <span>⚡</span> Balanço Detalhado de Todos os PTs Medidos (SL7000 vs Faturação BT + IP)
+            <span>⚡</span> Balanço Detalhado de Todos os PTs Medidos (SL7000 vs Pós-Pago BT + IP + Vendas Pré-Pago)
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <select id="m2-filtro-diag" class="select-ctrl" style="min-width:210px; font-size:11.5px;" onchange="filtrarTabelaPTs()">
@@ -2341,13 +2352,16 @@
                 <th>PT</th>
                 <th style="white-space:nowrap;">Contador Geral</th>
                 <th>Localidade</th>
-                <th style="text-align:right; white-space:nowrap;">Tot. Clientes</th>
+                <th style="text-align:right; white-space:nowrap;" title="Clientes BT Pós-Pago ativos no PT">Cli. Pós</th>
+                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Medidores Pré-Pago associados ao polígono/cadastro do PT">Med. Pré</th>
                 <th style="text-align:right; white-space:nowrap;" title="Clientes BT ativos no PT sem consumo faturado (> 0 kWh) no trimestre">QTD Fat. Zero</th>
                 <th style="text-align:right; white-space:nowrap;" title="Contadores instalados há mais de 20 anos">QTD Med. &gt;20a</th>
                 <th style="text-align:right; white-space:nowrap;" title="Contadores com última leitura há mais de 5 meses">QTD Leit. &gt;5m</th>
                 <th style="text-align:right; white-space:nowrap;">IP (Consumo)</th>
                 <th style="text-align:right; white-space:nowrap;">Injetada</th>
-                <th style="text-align:right; white-space:nowrap;">Faturada</th>
+                <th style="text-align:right; white-space:nowrap;" title="Energia Faturada Pós-Pago (Clientes BT + IP)">Pós+IP</th>
+                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Vendas de Energia Pré-Pago (Tokens STS) no trimestre">Pré-Pago</th>
+                <th style="text-align:right; white-space:nowrap; color:#34D399;" title="Energia Total Contabilizada (Pós-Pago + IP + Pré-Pago)">Tot. Contab.</th>
                 <th style="text-align:right; white-space:nowrap;">Perda % (PNT %)</th>
                 <th style="text-align:right; white-space:nowrap;">Δ Trim.</th>
                 <th style="text-align:right; white-space:nowrap;">Prejuízo PNT</th>
