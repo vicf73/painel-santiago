@@ -43,6 +43,17 @@
       --table-th-bg: #F8FAFC;
       --table-hover: #F0F7FF;
 
+      /* Paleta de Alto Contraste WCAG AA para Módulo 2 (Tema Claro Tableau) */
+      --m2-blue: #1D4ED8;
+      --m2-green: #15803D;
+      --m2-teal: #0F766E;
+      --m2-amber: #B45309;
+      --m2-red: #B91C1C;
+      --m2-purple: #6D28D9;
+      --m2-row-sel-bg: #E0F2FE;
+      --m2-row-sel-border: #0284C7;
+      --m2-bar-bg: #E2E8F0;
+
       --font-display: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
@@ -84,6 +95,17 @@
       --topbar-bg: #1E293B;
       --table-th-bg: #182234;
       --table-hover: rgba(56, 189, 248, 0.08);
+
+      /* Paleta Luminosa para Módulo 2 (Tema Escuro) */
+      --m2-blue: #60A5FA;
+      --m2-green: #34D399;
+      --m2-teal: #2DD4BF;
+      --m2-amber: #FBBF24;
+      --m2-red: #F87171;
+      --m2-purple: #A78BFA;
+      --m2-row-sel-bg: rgba(56, 189, 248, 0.16);
+      --m2-row-sel-border: rgba(56, 189, 248, 0.55);
+      --m2-bar-bg: #334155;
 
       --font-display: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1490,6 +1512,112 @@
     @media (max-width: 1200px) {
       .geo3d-container { grid-template-columns: 1fr; }
       .canvas-3d-viewport { height: 420px; }
+    }
+
+    /* TABELAS E CONTROLOS ANALÍTICOS DE ALTA VISIBILIDADE — MÓDULO 2 (PERDAS PT & LOCALIDADES) */
+    .m2-filter-toolbar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      padding: 10px 14px;
+      box-shadow: var(--card-shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .m2-filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .m2-filter-item label {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+    }
+    table.m2-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.m2-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      background: var(--table-th-bg);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--border-bright);
+      white-space: nowrap;
+      user-select: none;
+    }
+    table.m2-table thead th.m2-sortable {
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    table.m2-table thead th.m2-sortable:hover {
+      color: var(--m2-blue);
+      background: var(--table-hover);
+    }
+    table.m2-table thead th.m2-sorted {
+      color: var(--m2-blue);
+      border-bottom-color: var(--m2-blue);
+    }
+    table.m2-table tbody tr {
+      border-bottom: 1px solid var(--border-dim);
+      background: var(--bg-panel);
+      transition: background 0.12s ease;
+    }
+    table.m2-table tbody tr:nth-child(even) {
+      background: var(--bg-panel-elevated);
+    }
+    table.m2-table tbody tr:hover {
+      background: var(--table-hover) !important;
+    }
+    table.m2-table tbody tr.m2-row-active {
+      background: var(--m2-row-sel-bg) !important;
+      outline: 1.5px solid var(--m2-row-sel-border);
+    }
+    table.m2-table td {
+      padding: 7px 10px;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    table.m2-table tfoot tr {
+      position: sticky;
+      bottom: 0;
+      z-index: 11;
+      background: var(--table-th-bg);
+      border-top: 2px solid var(--border-bright);
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+    table.m2-table tfoot td {
+      padding: 8px 10px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .m2-pnt-bar-wrap {
+      width: 66px;
+      height: 5px;
+      background: var(--m2-bar-bg);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-left: auto;
+      margin-top: 3px;
+    }
+    .m2-pnt-bar-fill {
+      height: 100%;
+      border-radius: 3px;
     }
 
     /* =========================================================================
