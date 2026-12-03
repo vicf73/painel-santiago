@@ -45,12 +45,17 @@
         const rec = tri.reconciliacao;
         const pctMed = rec.total_bt_mwh > 0 ? ((rec.medidos_mwh / rec.total_bt_mwh) * 100).toFixed(1) : "0.0";
         const pctOrf = rec.total_bt_mwh > 0 ? ((rec.sem_pt_mwh / rec.total_bt_mwh) * 100).toFixed(1) : "0.0";
+        const prepTot = Number(rec.prepago_total_mwh || 0);
+        const prepMed = Number(rec.prepago_medidos_mwh || 0);
+        const prepHtml = prepTot > 0
+          ? `<span style="color:#2DD4BF;">💳 Pré-Pago Ilha: <b>${prepTot.toLocaleString("pt-PT")} MWh</b> (PTs Medidos: <b>${prepMed.toLocaleString("pt-PT")} MWh</b>)</span>`
+          : "";
         recBar.innerHTML = `
           <span style="font-weight:700; color:var(--text-primary);">📋 Reconciliação BT Ilha:</span>
-          <span>Total Faturado BT: <b>${Number(rec.total_bt_mwh).toLocaleString("pt-PT")} MWh</b></span>
-          <span style="color:#34D399;">✔ Em PTs Medidos: <b>${Number(rec.medidos_mwh).toLocaleString("pt-PT")} MWh (${pctMed}%)</b></span>
-          <span>PTs Não Medidos: <b>${Number(rec.nao_medidos_mwh).toLocaleString("pt-PT")} MWh</b></span>
-          <span style="color:#FBBF24;">⚠️ Energia Órfã (Sem PT): <b>${Number(rec.sem_pt_mwh).toLocaleString("pt-PT")} MWh (${pctOrf}% • ${Number(rec.cils_sem_pt).toLocaleString("pt-PT")} CILs)</b></span>
+          <span>Pós-Pago BT: <b>${Number(rec.total_bt_mwh).toLocaleString("pt-PT")} MWh</b></span>
+          <span style="color:#34D399;">✔ Pós em PTs Medidos: <b>${Number(rec.medidos_mwh).toLocaleString("pt-PT")} MWh (${pctMed}%)</b></span>
+          ${prepHtml}
+          <span style="color:#FBBF24;">⚠️ Pós Sem PT: <b>${Number(rec.sem_pt_mwh).toLocaleString("pt-PT")} MWh (${pctOrf}% • ${Number(rec.cils_sem_pt).toLocaleString("pt-PT")} CILs)</b></span>
         `;
       }
 
@@ -64,44 +69,53 @@
 
       DADOS_PTS_3D = (tri.pts || [])
         .filter(p => p.status !== "sem_cobertura" && p.injetada_kwh > 0)
-        .map(p => ({
-          id: p.pt,
-          nome: p.localidade || p.pt,
-          desc_uni: p.desc_uni || "Praia",
-          concelho: p.localidade || p.desc_uni || "Santiago",
-          contador: p.contador,
-          contador_ip: p.contador_ip || "",
-          fat_ip_kwh: Number(p.fat_ip_kwh || 0),
-          peso_ip_pct: Number(p.peso_ip_pct || 0),
-          lat: p.lat,
-          lon: p.lon,
-          poligono: p.poligono || [],
-          injetada: Number(p.injetada_kwh) / 1000.0,
-          faturada: Number(p.faturada_kwh) / 1000.0,
-          perda: Number(p.perda_kwh) / 1000.0,
-          taxa: Number(p.taxa_perda_pct),
-          perda_tecnica: Number(p.perda_tecnica_kwh || 0) / 1000.0,
-          perda_pnt: Number(p.perda_pnt_kwh || 0) / 1000.0,
-          taxa_pnt: Number(p.taxa_pnt_pct || 0),
-          prejuizo_ecv: Number(p.prejuizo_ecv || 0),
-          prejuizo_pnt_ecv: Number(p.prejuizo_pnt_ecv || 0),
-          delta_taxa_pp: p.delta_taxa_pp !== undefined ? p.delta_taxa_pp : null,
-          delta_perda_kwh: p.delta_perda_kwh !== undefined ? p.delta_perda_kwh : null,
-          divida: Number(p.divida_ecv || 0),
-          clientes: Number(p.qtd_clientes || 0),
-          qtd_fat_zero: Number(p.qtd_fat_zero || 0),
-          qtd_med_20a: Number(p.qtd_med_20a || 0),
-          qtd_leit_5m: Number(p.qtd_leit_5m || 0),
-          consumo_medio_cli_mes: Number(p.consumo_medio_cli_mes || 0),
-          qtd_risco_alto: Number(p.qtd_risco_alto || 0),
-          insp_total: Number(p.insp_total || 0),
-          insp_fraude: Number(p.insp_fraude || 0),
-          diagnostico: p.diagnostico || "ok",
-          top_cils_risco: p.top_cils_risco || [],
-          cils_geo: (p.cils_geo && p.cils_geo.length) ? p.cils_geo : (mapaGeoT3[p.pt] || []),
-          status: p.status,
-          raw: p,
-        }));
+        .map(p => {
+          const fatTotKwh = Number(p.faturada_kwh || 0);
+          const fatPrepKwh = Number(p.fat_prepago_kwh || 0);
+          const fatPosKwh = p.faturada_pos_kwh !== undefined ? Number(p.faturada_pos_kwh || 0) : Math.max(fatTotKwh - fatPrepKwh, 0);
+          return {
+            id: p.pt,
+            nome: p.localidade || p.pt,
+            desc_uni: p.desc_uni || "Praia",
+            concelho: p.localidade || p.desc_uni || "Santiago",
+            contador: p.contador,
+            contador_ip: p.contador_ip || "",
+            fat_ip_kwh: Number(p.fat_ip_kwh || 0),
+            peso_ip_pct: Number(p.peso_ip_pct || 0),
+            lat: p.lat,
+            lon: p.lon,
+            poligono: p.poligono || [],
+            injetada: Number(p.injetada_kwh) / 1000.0,
+            faturada_pos: fatPosKwh / 1000.0,
+            prepago: fatPrepKwh / 1000.0,
+            peso_prepago_pct: Number(p.peso_prepago_pct || 0),
+            faturada: fatTotKwh / 1000.0,
+            perda: Number(p.perda_kwh) / 1000.0,
+            taxa: Number(p.taxa_perda_pct),
+            perda_tecnica: Number(p.perda_tecnica_kwh || 0) / 1000.0,
+            perda_pnt: Number(p.perda_pnt_kwh || 0) / 1000.0,
+            taxa_pnt: Number(p.taxa_pnt_pct || 0),
+            prejuizo_ecv: Number(p.prejuizo_ecv || 0),
+            prejuizo_pnt_ecv: Number(p.prejuizo_pnt_ecv || 0),
+            delta_taxa_pp: p.delta_taxa_pp !== undefined ? p.delta_taxa_pp : null,
+            delta_perda_kwh: p.delta_perda_kwh !== undefined ? p.delta_perda_kwh : null,
+            divida: Number(p.divida_ecv || 0),
+            clientes: Number(p.qtd_clientes || 0),
+            med_prepago: Number(p.qtd_med_prepago || 0),
+            qtd_fat_zero: Number(p.qtd_fat_zero || 0),
+            qtd_med_20a: Number(p.qtd_med_20a || 0),
+            qtd_leit_5m: Number(p.qtd_leit_5m || 0),
+            consumo_medio_cli_mes: Number(p.consumo_medio_cli_mes || 0),
+            qtd_risco_alto: Number(p.qtd_risco_alto || 0),
+            insp_total: Number(p.insp_total || 0),
+            insp_fraude: Number(p.insp_fraude || 0),
+            diagnostico: p.diagnostico || "ok",
+            top_cils_risco: p.top_cils_risco || [],
+            cils_geo: (p.cils_geo && p.cils_geo.length) ? p.cils_geo : (mapaGeoT3[p.pt] || []),
+            status: p.status,
+            raw: p,
+          };
+        });
 
       popularFiltrosMod2();
       iniciarMapaGooglePTs();
@@ -192,6 +206,8 @@
       const lista = (ptIsoladoMapaMod2 && ptSelecionado3D) ? [ptSelecionado3D] : PTS_FILTRADOS_MOD2;
       const validos = lista.filter(p => p.perda >= -0.05 * p.injetada);
       const inj = validos.reduce((s, p) => s + p.injetada, 0);
+      const fatPos = validos.reduce((s, p) => s + p.faturada_pos, 0);
+      const fatPrep = validos.reduce((s, p) => s + p.prepago, 0);
       const fat = validos.reduce((s, p) => s + p.faturada, 0);
       const perda = inj - fat;
       const tec = inj * 0.05;
@@ -208,7 +224,7 @@
       setTxt("m2-kpi-inj", `${inj.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
       setTxt("m2-kpi-inj-sub", `Soma nos ${validos.length} PTs filtrados`);
       setTxt("m2-kpi-fat", `${fat.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
-      setTxt("m2-kpi-fat-sub", `Clientes BT + IP nos PTs filtrados`);
+      setTxt("m2-kpi-fat-sub", `Pós+IP: ${fatPos.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} • Pré-Pago: ${fatPrep.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh`);
       setTxt("m2-kpi-perda", `${perda.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${txPerda}%)`);
       setTxt("m2-kpi-perda-sub", `PNT: ${pnt.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MWh (${txPnt}%) • Téc: 5,0%`);
       setTxt("m2-kpi-fin", `~${prejPntM.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV`);
@@ -311,7 +327,7 @@
         }
         if (layer) {
           layer.bindTooltip(
-            `<b>PT ${pt.id}</b> (${pt.desc_uni} • ${pt.nome})<br>Perda Total: <b>${pt.taxa.toFixed(1)}%</b> • PNT: <b>${pt.taxa_pnt.toFixed(1)}%</b> (${pt.perda_pnt.toFixed(1)} MWh)<br>Clientes: <b>${pt.clientes}</b> (${pt.qtd_risco_alto} alto risco v2)<br><span style="font-size:10px; opacity:0.85;">Clique para ${ptIsoladoMapaMod2 && ehAtivo ? "voltar à visão global" : "isolar PT e ver consumidores CIL"}</span>`,
+            `<b>PT ${pt.id}</b> (${pt.desc_uni} • ${pt.nome})<br>Perda Total: <b>${pt.taxa.toFixed(1)}%</b> • PNT: <b>${pt.taxa_pnt.toFixed(1)}%</b> (${pt.perda_pnt.toFixed(1)} MWh)<br>Pós+IP: <b>${pt.faturada_pos.toFixed(1)}</b> + Pré-Pago: <b>${pt.prepago.toFixed(1)} MWh</b> (${pt.clientes} Pós + ${pt.med_prepago} Pré)<br><span style="font-size:10px; opacity:0.85;">Clique para ${ptIsoladoMapaMod2 && ehAtivo ? "voltar à visão global" : "isolar PT e ver consumidores CIL"}</span>`,
             { sticky: true }
           );
           layer.on("click", () => selecionarPT3D(pt, true));
@@ -402,11 +418,15 @@
       const tfoot = document.getElementById("m2-tfoot-pts");
       if (!tbody) return;
 
-      let totCli = 0, totFatZero = 0, totMed20a = 0, totLeit5m = 0, totIpKwh = 0, totInj = 0, totFat = 0, totPrejPnt = 0, totRisco = 0, qtdMedCob = 0;
+      let totCli = 0, totMedPrep = 0, totFatZero = 0, totMed20a = 0, totLeit5m = 0, totIpKwh = 0, totInj = 0, totFatPos = 0, totFatPrep = 0, totFat = 0, totPrejPnt = 0, totRisco = 0, qtdMedCob = 0;
       tbody.innerHTML = pts.map(p => {
         const ehSel = Boolean(ptIsoladoMapaMod2 && ptSelecionado3D && ptSelecionado3D.id === p.pt);
         const cor = p.status === "critico" ? "#F87171" : p.status === "alerta" ? "#FBBF24" : p.status === "normal" ? "#34D399" : "var(--text-muted)";
         const ipKwh = Number(p.fat_ip_kwh || 0);
+        const fatTotKwh = Number(p.faturada_kwh || 0);
+        const fatPrepKwh = Number(p.fat_prepago_kwh || 0);
+        const fatPosKwh = p.faturada_pos_kwh !== undefined ? Number(p.faturada_pos_kwh || 0) : Math.max(fatTotKwh - fatPrepKwh, 0);
+        const medPrepQtd = Number(p.qtd_med_prepago || 0);
         const ipTxt = p.contador_ip
           ? `<div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);">${p.contador_ip}</div><div style="font-family:var(--font-mono); font-weight:700; color:#FBBF24;">${Math.round(ipKwh).toLocaleString("pt-PT")} kWh</div>`
           : `<span style="color:var(--text-muted); opacity:0.45;">—</span>`;
@@ -422,12 +442,15 @@
         if (p.status !== "sem_cobertura") {
           qtdMedCob += 1;
           totCli += Number(p.qtd_clientes || 0);
+          totMedPrep += medPrepQtd;
           totFatZero += Number(p.qtd_fat_zero || 0);
           totMed20a += Number(p.qtd_med_20a || 0);
           totLeit5m += Number(p.qtd_leit_5m || 0);
           totIpKwh += ipKwh;
           totInj += Number(p.injetada_kwh || 0);
-          totFat += Number(p.faturada_kwh || 0);
+          totFatPos += fatPosKwh;
+          totFatPrep += fatPrepKwh;
+          totFat += fatTotKwh;
           totPrejPnt += Number(p.prejuizo_pnt_ecv || 0);
           totRisco += Number(p.qtd_risco_alto || 0);
         }
@@ -438,12 +461,15 @@
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); white-space:nowrap;">${p.contador || "--"}</td>
             <td style="font-size:11px; color:var(--text-secondary);">${p.localidade || p.desc_uni || "--"}</td>
             <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${Number(p.qtd_clientes || 0).toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#2DD4BF;">${medPrepQtd.toLocaleString("pt-PT")}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24;">${Number(p.qtd_fat_zero || 0).toLocaleString("pt-PT")}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#A78BFA;">${Number(p.qtd_med_20a || 0).toLocaleString("pt-PT")}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#F87171;">${Number(p.qtd_leit_5m || 0).toLocaleString("pt-PT")}</td>
             <td style="text-align:right; white-space:nowrap;">${ipTxt}</td>
             <td style="text-align:right; font-family:var(--font-mono); white-space:nowrap;">${(p.injetada_kwh / 1000).toFixed(1)} MWh</td>
-            <td style="text-align:right; font-family:var(--font-mono); white-space:nowrap;">${(p.faturada_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); white-space:nowrap;">${(fatPosKwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#2DD4BF; white-space:nowrap;">${(fatPrepKwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#34D399; white-space:nowrap;">${(fatTotKwh / 1000).toFixed(1)} MWh</td>
             <td style="text-align:right; font-family:var(--font-mono); font-weight:800; color:${cor}; white-space:nowrap;">${p.taxa_perda_pct}% <span style="font-size:10px; font-weight:500; color:var(--text-muted);">(${p.taxa_pnt_pct ?? (p.taxa_perda_pct - 5).toFixed(1)}%)</span></td>
             <td style="text-align:right; font-family:var(--font-mono); white-space:nowrap;">${deltaHtml}</td>
             <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24; white-space:nowrap;">${prejM}M</td>
@@ -463,12 +489,15 @@
             <td>—</td>
             <td style="font-size:10.5px; color:var(--text-muted);">PTs medidos c/ cobertura</td>
             <td style="text-align:right;">${totCli.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#2DD4BF;">${totMedPrep.toLocaleString("pt-PT")}</td>
             <td style="text-align:right; color:#FBBF24;">${totFatZero.toLocaleString("pt-PT")}</td>
             <td style="text-align:right; color:#A78BFA;">${totMed20a.toLocaleString("pt-PT")}</td>
             <td style="text-align:right; color:#F87171;">${totLeit5m.toLocaleString("pt-PT")}</td>
             <td style="text-align:right; color:#FBBF24;">${(totIpKwh / 1000).toFixed(1)} MWh</td>
             <td style="text-align:right;">${(totInj / 1000).toFixed(1)} MWh</td>
-            <td style="text-align:right;">${(totFat / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right;">${(totFatPos / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#2DD4BF;">${(totFatPrep / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#34D399;">${(totFat / 1000).toFixed(1)} MWh</td>
             <td style="text-align:right; color:#F87171;">${taxaTot}% (${pntTot}%)</td>
             <td style="text-align:right;">—</td>
             <td style="text-align:right; color:#FBBF24;">${(totPrejPnt / 1e6).toFixed(1)}M</td>
@@ -504,21 +533,27 @@
       document.getElementById("pt-sel-local").textContent = `Contador ${pt.contador || "--"} • ${pt.desc_uni}`;
       document.getElementById("pt-sel-taxa").textContent = `${pt.taxa.toFixed(1)}%`;
       document.getElementById("pt-sel-injetada").textContent = `${pt.injetada.toFixed(1)} MWh`;
-      document.getElementById("pt-sel-faturada").textContent = `${pt.faturada.toFixed(1)} MWh`;
-      document.getElementById("pt-sel-perda").textContent = `${pt.perda.toFixed(1)} MWh`;
+      document.getElementById("pt-sel-faturada").textContent = `${pt.faturada_pos.toFixed(1)} MWh`;
+      const elPrep = document.getElementById("pt-sel-prepago");
+      if (elPrep) elPrep.textContent = `${pt.prepago.toFixed(1)} MWh`;
 
-      const pctFat = pt.injetada > 0 ? Math.min(100, Math.max(0, (pt.faturada / pt.injetada) * 100)) : 0;
+      const pctFatPos = pt.injetada > 0 ? Math.min(100, Math.max(0, (pt.faturada_pos / pt.injetada) * 100)) : 0;
+      const pctPrep = pt.injetada > 0 ? Math.min(100, Math.max(0, (pt.prepago / pt.injetada) * 100)) : 0;
       const pctTec = pt.injetada > 0 ? 5.0 : 0;
       const pctPnt = pt.injetada > 0 ? Math.min(100, Math.max(0, (pt.perda_pnt / pt.injetada) * 100)) : 0;
       const lblFat = document.getElementById("pt-lbl-fat-pct");
+      const lblPrep = document.getElementById("pt-lbl-prepago-pct");
       const lblTec = document.getElementById("pt-lbl-tec-pct");
       const lblPerda = document.getElementById("pt-lbl-perda-pct");
-      if (lblFat) lblFat.textContent = `📗 Faturada (Cli+IP • ${pctFat.toFixed(1)}%):`;
+      if (lblFat) lblFat.textContent = `📗 Pós-Pago (Cli+IP • ${pctFatPos.toFixed(1)}%):`;
+      if (lblPrep) lblPrep.textContent = `💳 Vendas Pré-Pago (${pt.med_prepago} med. • ${pctPrep.toFixed(1)}%):`;
       if (lblTec) lblTec.textContent = `⚙️ Perda Técnica Ref. (5,0%):`;
       if (lblPerda) lblPerda.textContent = `🚨 Perda Não Técnica (PNT • ${pt.taxa_pnt.toFixed(1)}%):`;
       document.getElementById("pt-sel-tec").textContent = `${pt.perda_tecnica.toFixed(1)} MWh`;
       document.getElementById("pt-sel-perda").textContent = `${pt.perda_pnt.toFixed(1)} MWh`;
-      document.getElementById("pt-bar-faturada").style.width = `${pctFat.toFixed(1)}%`;
+      document.getElementById("pt-bar-faturada").style.width = `${pctFatPos.toFixed(1)}%`;
+      const barPrep = document.getElementById("pt-bar-prepago");
+      if (barPrep) barPrep.style.width = `${pctPrep.toFixed(1)}%`;
       document.getElementById("pt-bar-tec").style.width = `${pctTec.toFixed(1)}%`;
       document.getElementById("pt-bar-perda").style.width = `${pctPnt.toFixed(1)}%`;
 
@@ -528,7 +563,7 @@
         ? `Δ Trim.: ${dpp > 0 ? "+" : ""}${Number(dpp).toFixed(1)} p.p.`
         : "Δ Trim.: 1º período";
       document.getElementById("pt-sel-divida").textContent = `${pt.divida.toLocaleString("pt-PT")} ECV`;
-      document.getElementById("pt-sel-clientes").textContent = `${pt.clientes} clientes (${pt.qtd_fat_zero} fat. 0)`;
+      document.getElementById("pt-sel-clientes").textContent = `${pt.clientes} pós + ${pt.med_prepago} pré (${pt.qtd_fat_zero} fat. 0)`;
       document.getElementById("pt-sel-risco").textContent = `${pt.qtd_risco_alto} alto risco (${pt.clientes > 0 ? ((pt.qtd_risco_alto / pt.clientes) * 100).toFixed(1) : "0.0"}%)`;
       document.getElementById("pt-sel-cons-med").textContent = `Média: ${pt.consumo_medio_cli_mes.toFixed(1)} kWh/cli/mês • IP: ${pt.peso_ip_pct.toFixed(1)}%`;
       document.getElementById("pt-sel-insp").textContent = `${pt.insp_fraude} fraudes / ${pt.insp_total} insp.`;
