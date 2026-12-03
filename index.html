@@ -249,10 +249,8 @@
       <div class="status-pill" id="etl-audit-pill" style="border-color:rgba(16,185,129,0.4); color:var(--text-secondary);" title="Auditoria de Carga e Reconciliação ETL">
         🕒 <span id="etl-audit-text">Carga: --</span>
       </div>
-      <button class="btn" onclick="resetarTodosFiltros()" title="Limpar todos os filtros ativos">
-
+      <button class="btn" id="btn-limpar-global" onclick="resetarFiltrosModuloAtivo()" title="Limpar todos os filtros da aba ativa">
         ↺ Limpar Filtros
-
       </button>
 
       <a href="apresentacao_edec_administracao.html" target="_blank" class="btn" id="btn-story-executivo" style="text-decoration:none; border-color:var(--accent-cyan); color:var(--accent-cyan); font-weight:600;" title="Abrir Tabela Story Executivo">
@@ -261,7 +259,7 @@
       <a href="dtcp.html" target="_blank" class="btn" id="btn-portal-dtcp" style="text-decoration:none; border-color:#10B981; color:#10B981; font-weight:600;" title="Abrir Portal Independente da Pasta DTCP (Folhas, Autos e Métricas)">
         📁 PORTAL DTCP
       </a>
-      <button class="btn btn-amber" onclick="exportarCSVFiltrado()" id="btn-export" title="Exporta 100% dos registos do filtro ativo em lotes automáticos">
+      <button class="btn btn-amber" onclick="exportarCSVModuloAtivo(this)" id="btn-export" title="Exporta em CSV os registos filtrados da aba ativa">
         ⬇ Exportar CSV Completo (Filtro Atual)
       </button>
       <!-- CONTROLOS DE UTILIZADOR & ADMINISTRAÇÃO RBAC -->
@@ -310,7 +308,7 @@
           <span class="mod-pill-soon" style="background:rgba(167,139,250,0.16); color:#A78BFA; border-color:rgba(167,139,250,0.45); font-weight:700;">66,3k OS &amp; Caixa</span>
         </button>
       </div>
-      <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding-right:6px;">
+      <div id="lbl-modulo-ativo" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding-right:6px;">
         ARQUITETURA MODULAR EDEC • MÓDULO 1 ATIVO
       </div>
     </nav>
@@ -746,20 +744,20 @@
         </div>
         
         <!-- Faixa de Estimador MWh & Financeiro -->
-        <div style="display:flex; gap:14px; align-items:center; background:rgba(15,23,42,0.7); border:1px solid var(--border-bright); border-radius:6px; padding:6px 14px;">
+        <div style="display:flex; gap:14px; align-items:center; background:var(--bg-panel-elevated); border:1px solid var(--border-bright); border-radius:6px; padding:6px 14px;">
           <div>
             <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Energia Desviada Estimada</div>
-            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#FBBF24;" id="diag-mwh-estimado">~2.808 MWh/mês</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--m2-amber);" id="diag-mwh-estimado">~2.808 MWh/mês</div>
           </div>
           <div style="width:1px; height:26px; background:var(--border-dim);"></div>
           <div>
             <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Impacto Financeiro Mensal</div>
-            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#F87171;" id="diag-ecv-estimado">~73.0M ECV/mês</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--m2-red);" id="diag-ecv-estimado">~100.5M ECV/mês</div>
           </div>
           <div style="width:1px; height:26px; background:var(--border-dim);"></div>
           <div>
             <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase;">Projeção Anual (12M)</div>
-            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#EF4444;" id="diag-ano-estimado">~876.0M ECV/ano</div>
+            <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--m2-red);" id="diag-ano-estimado">~1.206M ECV/ano</div>
           </div>
         </div>
       </div>
@@ -2080,70 +2078,121 @@
         <!-- MÓDULO 2: CENTRO GEOESPACIAL DE BALANÇO DE PTS & TOPOGRAFIA 3D (ATIVO) -->
     <div id="modulo-mod2" class="module-pane hidden">
       <!-- Header do Módulo 2 -->
-      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
         <div style="display:flex; align-items:center; gap:12px;">
-          <div style="width:38px; height:38px; border-radius:6px; background:#EBF5FB; border:1px solid #BEE3F8; display:grid; place-items:center; font-size:20px; color:#4E79A7;">
+          <div style="width:38px; height:38px; border-radius:6px; background:var(--accent-cyan-glow); border:1px solid var(--border-bright); display:grid; place-items:center; font-size:20px;">
             🌐
           </div>
           <div>
-            <h2 style="font-family:var(--font-display); font-size:15.5px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
-              Centro Geoespacial de Balanço Energético dos PTs
-              <span class="brand-tag" style="background:#EBF5FB; color:#2B6CB0; border-color:#BEE3F8;">Google Maps / Leaflet</span>
+            <h2 style="font-family:var(--font-display); font-size:15.5px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+              Centro Geoespacial de Perdas &amp; Balanço Energético (PTs e Localidades)
+              <span class="brand-tag">SL7000 • Pós-Pago + IP + Pré-Pago</span>
+              <span id="m2-ctx-ativo-pill" class="badge badge-info" style="font-family:var(--font-mono); font-size:10px;">95 PTs Consistentes</span>
             </h2>
             <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
-              Polígonos oficiais dos Postos de Transformação (PTs) medidos • Balanço Energético Injetada (SL7000) vs Contabilizada (Pós-Pago BT + IP + Vendas Pré-Pago)
+              Auditoria física de Perdas Técnicas (ref. 5%) e Não Técnicas (PNT), Pareto 80/20, evolução T1→T2→T3 e alvos georreferenciados
             </p>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button id="m2-badge-prog" class="btn" onclick="selecionarModulo('mod1'); toggleBrigadaMod1();" style="font-family:var(--font-mono); font-size:11px;" title="CILs marcados para Brigada">📋 Brigada: 0 CILs</button>
-          <select id="m2-filtro-uni" class="select-ctrl" style="min-width:155px;" onchange="aoMudarUnidadeMod2()">
-            <option value="">Todas Unidades</option>
-          </select>
-          <input type="text" id="m2-filtro-busca" class="input-ctrl mono" placeholder="Filtrar PT ou Local..." oninput="aplicarFiltrosBalancoPT(true)" style="width:155px;" />
-          <select id="mod2-trimestre" class="select-ctrl" style="min-width:170px;" onchange="mudarTrimestreBalancoPT(this.value)">
-            <option value="2026-T3">3º Trim 2026 (Jul–Set)</option>
-            <option value="2026-T2">2º Trim 2026 (Abr–Jun)</option>
-            <option value="2026-T1">1º Trim 2026 (Jan–Mar)</option>
-          </select>
-          <button class="btn" onclick="limparFiltrosMod2()" title="Limpar filtros e centrar ilha">🧹 Limpar</button>
-          <button class="btn btn-amber" onclick="selecionarModulo('mod1')" title="Ver contratos associados na Triagem">
-            📊 Triagem
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+          <button id="m2-badge-prog" class="btn" onclick="toggleBrigadaMod2()" style="font-family:var(--font-mono); font-size:11px;" title="Clique para filtrar na Aba 2 apenas os PTs e CILs marcados para Brigada">📋 Brigada: 0 CILs</button>
+          <button class="btn" onclick="exportarLocalidadesBalancoCSV()" title="Exportar Balanço Consolidado por Localidade (CSV)">📥 CSV Localidades</button>
+          <button class="btn" onclick="exportarPTsBalancoCSV()" title="Exportar Balanço Detalhado dos PTs Filtrados (CSV)">📥 CSV PTs</button>
+          <button class="btn" onclick="limparFiltrosMod2()" title="Repor todos os filtros da Aba 2 e centrar ilha">↺ Limpar</button>
+          <button class="btn btn-amber" onclick="filtrarPTNaTriagem()" title="Abrir contratos do PT/Localidade na Aba 1 (Triagem)">
+            📊 Ver na Triagem
           </button>
         </div>
       </div>
 
-      <!-- KPIs Reais do Balanço Energético por PT (apenas PTs medidos com cobertura) -->
-      <div class="kpi-strip" style="grid-template-columns: repeat(5, 1fr);">
-        <div class="kpi-card">
-          <div class="kpi-label"><span>PTs MEDIDOS C/ COBERTURA</span><span>SL7000 + CL_PT</span></div>
+      <!-- Barra de Filtros Reativos Unificados do Módulo 2 -->
+      <div class="m2-filter-toolbar">
+        <div class="m2-filter-item">
+          <label for="mod2-trimestre">📅 Período Trimestral</label>
+          <select id="mod2-trimestre" class="select-ctrl" onchange="mudarTrimestreBalancoPT(this.value)">
+            <option value="2026-T3">3º Trim 2026 (Jul–Set)</option>
+            <option value="2026-T2">2º Trim 2026 (Abr–Jun)</option>
+            <option value="2026-T1">1º Trim 2026 (Jan–Mar)</option>
+          </select>
+        </div>
+        <div class="m2-filter-item">
+          <label for="m2-filtro-regime" title="Define se os totais incluem apenas PTs consistentes, todos com cobertura comercial ou os 117 PTs brutos">⚖️ Regime do Universo</label>
+          <select id="m2-filtro-regime" class="select-ctrl" onchange="aoMudarRegimeMod2()">
+            <option value="consistentes">✔ PTs Consistentes (Oficial)</option>
+            <option value="cobertura">📊 Todos c/ Cobertura (Compensado)</option>
+            <option value="todos">🌐 Todos Medidos SL7000 (Bruto)</option>
+          </select>
+        </div>
+        <div class="m2-filter-item">
+          <label for="m2-filtro-localidade">🏘️ Localidade (21 Zonas)</label>
+          <select id="m2-filtro-localidade" class="select-ctrl" onchange="aoMudarSelectLocalidadeMod2(this.value)">
+            <option value="">Todas as Localidades</option>
+          </select>
+        </div>
+        <div class="m2-filter-item">
+          <label for="m2-filtro-diag">🎯 Severidade &amp; Diagnóstico</label>
+          <select id="m2-filtro-diag" class="select-ctrl" onchange="aoMudarDiagnosticoMod2(this.value)">
+            <option value="todos">Todos os Diagnósticos</option>
+            <option value="pareto80">🔥 Top Offenders (80% da PNT)</option>
+            <option value="extremo">🚨 PNT Extrema (≥ 50%)</option>
+            <option value="critico">🔴 Críticos (Perda ≥ 30%)</option>
+            <option value="alerta">🟠 Em Alerta (15% – 29,9%)</option>
+            <option value="normal">🟢 Balanço Normal (&lt; 15%)</option>
+            <option value="piora">📈 Agravamento (Δ ≥ +3,0 p.p.)</option>
+            <option value="melhoria">📉 Melhoria (Δ ≤ −3,0 p.p.)</option>
+            <option value="erro_neg">⚡ Balanço Negativo (&lt; −5%)</option>
+            <option value="anomalias">🛠️ Anomalias (Salto / IP 0 / Subfat.)</option>
+            <option value="sem_cobertura">⚪ Sem Cobertura (0 Clientes)</option>
+          </select>
+        </div>
+        <div class="m2-filter-item">
+          <label for="m2-filtro-pt">⚡ Transformador (PT)</label>
+          <select id="m2-filtro-pt" class="select-ctrl" onchange="selecionarPT3DPorId(this.value, false)">
+            <option value="">Todos os PTs</option>
+          </select>
+        </div>
+        <div class="m2-filter-item">
+          <label for="m2-filtro-busca">🔎 Pesquisa Instantânea</label>
+          <input type="text" id="m2-filtro-busca" class="input-ctrl mono" placeholder="PT, Local, Contador ou CIL..." oninput="aplicarFiltrosBalancoPT(true)" />
+        </div>
+      </div>
+
+      <!-- KPIs Reais e Analíticos do Balanço Energético (6 Cards de Alto Contraste) -->
+      <div class="kpi-strip" style="grid-template-columns: repeat(6, 1fr);">
+        <div class="kpi-card cyan">
+          <div class="kpi-label"><span>UNIVERSO FILTRADO</span><span>SL7000 + REDE BT</span></div>
           <div class="kpi-value" id="m2-kpi-pts">--</div>
           <div class="kpi-sub" id="m2-kpi-pts-sub">--</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card cyan">
           <div class="kpi-label"><span>ENERGIA INJETADA</span><span>OBIS 1.1.1.8.0</span></div>
-          <div class="kpi-value" style="color:#60A5FA;" id="m2-kpi-inj">--</div>
+          <div class="kpi-value" style="color:var(--m2-blue);" id="m2-kpi-inj">--</div>
           <div class="kpi-sub" id="m2-kpi-inj-sub">--</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label"><span>ENERGIA CONTABILIZADA</span><span>PÓS-PAGO + IP + PRÉ-PAGO</span></div>
-          <div class="kpi-value" style="color:#34D399;" id="m2-kpi-fat">--</div>
+        <div class="kpi-card emerald">
+          <div class="kpi-label"><span>CONTABILIZADA</span><span>PÓS + IP + PRÉ-PAGO</span></div>
+          <div class="kpi-value" style="color:var(--m2-green);" id="m2-kpi-fat">--</div>
           <div class="kpi-sub" id="m2-kpi-fat-sub">--</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card red">
           <div class="kpi-label"><span>PERDA TOTAL vs PNT</span><span>TÉCNICA REF. 5%</span></div>
-          <div class="kpi-value" style="color:#F87171;" id="m2-kpi-perda">--</div>
+          <div class="kpi-value" style="color:var(--m2-red);" id="m2-kpi-perda">--</div>
           <div class="kpi-sub" id="m2-kpi-perda-sub">--</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card amber">
           <div class="kpi-label"><span>IMPACTO FINANCEIRO PNT</span><span>@ 35,81 ECV/kWh</span></div>
-          <div class="kpi-value" style="color:#FBBF24;" id="m2-kpi-fin">--</div>
+          <div class="kpi-value" style="color:var(--m2-amber);" id="m2-kpi-fin">--</div>
           <div class="kpi-sub" id="m2-kpi-fin-sub">--</div>
+        </div>
+        <div class="kpi-card purple" style="cursor:pointer;" onclick="filtrarPareto80Mod2()" title="Clique para isolar os Top PTs que concentram 80% de toda a energia PNT perdida">
+          <div class="kpi-label"><span>CONCENTRAÇÃO PARETO 80%</span><span>CLIQUE P/ ISOLAR</span></div>
+          <div class="kpi-value" style="color:var(--m2-purple);" id="m2-kpi-pareto">--</div>
+          <div class="kpi-sub" id="m2-kpi-pareto-sub">--</div>
         </div>
       </div>
 
       <!-- Barra de Reconciliação Global BT (Cobertura de Cadastro) -->
-      <div id="m2-reconciliacao-bar" style="background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:8px 14px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; font-size:11.5px; color:var(--text-secondary); font-family:var(--font-mono);">
+      <div id="m2-reconciliacao-bar" style="background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:9px 14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:11.5px; color:var(--text-secondary); font-family:var(--font-mono);">
         <span>A carregar reconciliação BT da ilha...</span>
       </div>
 
@@ -2153,89 +2202,84 @@
         <div class="canvas-3d-box">
           <div class="panel-header">
             <div class="panel-title">
-              <span>🛰️</span> Google Maps — Polígonos das Zonas de PTs Medidos (Ilha de Santiago)
+              <span>🛰️</span> Google Maps — Polígonos Semafóricos PNT &amp; Consumidores CIL (<span id="m2-map-count-lbl" style="color:var(--m2-blue);">--</span>)
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button class="btn" id="btn-m2-camada" onclick="alternarCamadaMapaPT()" style="padding:4px 10px; font-size:11px;">🗺️ Alternar Ruas / Satélite</button>
-              <button class="btn" onclick="resetarCamera3D()" style="padding:4px 10px; font-size:11px;">↺ Centrar Ilha</button>
+              <button class="btn" id="btn-m2-camada" onclick="alternarCamadaMapaPT()" style="padding:4px 10px; font-size:11px;">🗺️ Ruas / Satélite</button>
+              <button class="btn" onclick="resetarCamera3D()" style="padding:4px 10px; font-size:11px;">↺ Ver Todos Filtrados</button>
             </div>
           </div>
-          <div class="canvas-3d-viewport" id="map-mod2-pts" style="height:520px; position:relative; z-index:1;"></div>
+          <div class="canvas-3d-viewport" id="map-mod2-pts" style="height:540px; position:relative; z-index:1;"></div>
           <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; padding:8px 14px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary); border-top:1px solid var(--border-dim);">
-            <span><b>Consumidores CIL (Canvas):</b> <span style="color:#EF4444;">● Score ≥75</span> · <span style="color:#F59E0B;">● 50–74</span> · <span style="color:#38BDF8;">● 25–49</span> · <span style="color:#10B981;">● &lt;25</span></span>
-            <span><b>Polígonos PT (PNT %):</b> <span style="color:#10B981;">■ &lt;15%</span> · <span style="color:#38BDF8;">■ 15–29%</span> · <span style="color:#F59E0B;">■ 30–44%</span> · <span style="color:#EF4444;">■ ≥45%</span></span>
+            <span><b>Consumidores CIL (Canvas):</b> <span style="color:#DC2626;">● Score ≥75</span> · <span style="color:#D97706;">● 50–74</span> · <span style="color:#0284C7;">● 25–49</span> · <span style="color:#059669;">● &lt;25</span></span>
+            <span><b>Polígonos PT (PNT %):</b> <span style="color:#059669;">■ &lt;15%</span> · <span style="color:#0284C7;">■ 15–29%</span> · <span style="color:#D97706;">■ 30–44%</span> · <span style="color:#DC2626;">■ ≥45%</span></span>
           </div>
         </div>
 
         <!-- Sidebar de Detalhe e Balanço do PT -->
         <div class="pt-detail-sidebar">
           <div class="pt-card-balance">
-            <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
-              <label for="m2-filtro-pt" style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--text-secondary); white-space:nowrap;">🔎 Filtrar PT:</label>
-              <select id="m2-filtro-pt" class="select-ctrl" style="flex:1;" onchange="selecionarPT3DPorId(this.value)">
-                <option value="">A carregar PTs...</option>
-              </select>
-            </div>
             <div class="pt-balance-header">
               <div>
-                <span class="badge" id="pt-sel-badge" style="background:#FDE8E8; color:#9B1C1C; border:1px solid #F8B4B4;">--</span>
+                <span class="badge badge-danger" id="pt-sel-badge">--</span>
                 <h3 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); margin-top:4px;" id="pt-sel-codigo">
                   Selecione um PT...
                 </h3>
-                <div style="font-size:11.5px; color:var(--text-muted);" id="pt-sel-local">
+                <div style="font-size:11.5px; color:var(--text-secondary);" id="pt-sel-local">
                   --
                 </div>
               </div>
               <div style="text-align:right;">
-                <div style="font-size:10.5px; color:var(--text-muted); text-transform:uppercase;">Taxa de Perda</div>
-                <div style="font-size:22px; font-weight:700; color:#E15759;" id="pt-sel-taxa">--%</div>
+                <div style="font-size:10.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Perda Total / PNT</div>
+                <div style="font-size:20px; font-weight:800; font-family:var(--font-mono); color:var(--m2-red);" id="pt-sel-taxa">--%</div>
+                <div style="font-size:11px; font-family:var(--font-mono); color:var(--text-secondary);" id="pt-sel-pnt-pill">PNT: --%</div>
               </div>
             </div>
 
             <!-- Balanço de Energia (Sankey / Bar Breakdown) -->
             <div class="pt-energy-flow-box">
-              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">
-                Balanço Energético Trimestral do Transformador
+              <div style="font-size:10.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">
+                Decomposição Energética Trimestral do Transformador
               </div>
 
               <!-- Injetada -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
                   <span style="font-weight:600; color:var(--text-primary);">⚡ Energia Total Injetada:</span>
-                  <span style="font-family:var(--font-mono); font-weight:700;" id="pt-sel-injetada">-- MWh</span>
+                  <span style="font-family:var(--font-mono); font-weight:700; color:var(--m2-blue);" id="pt-sel-injetada">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
-                  <div class="flow-bar-fill" style="width:100%; background:#4E79A7;"></div>
+                  <div class="flow-bar-fill" style="width:100%; background:#3B82F6;"></div>
                 </div>
               </div>
 
               <!-- Faturada Pós-Pago Regular -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
-                  <span style="color:#59A14F; font-weight:600;" id="pt-lbl-fat-pct">📗 Pós-Pago (Clientes + IP):</span>
-                  <span style="font-family:var(--font-mono); color:#59A14F; font-weight:700;" id="pt-sel-faturada">-- MWh</span>
+                  <span style="color:var(--m2-green); font-weight:600;" id="pt-lbl-fat-pct">📗 Pós-Pago (Clientes + IP):</span>
+                  <span style="font-family:var(--font-mono); color:var(--m2-green); font-weight:700;" id="pt-sel-faturada">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
-                  <div class="flow-bar-fill" style="width:0%; background:#59A14F;" id="pt-bar-faturada"></div>
+                  <div class="flow-bar-fill" style="width:0%; background:#16A34A;" id="pt-bar-faturada"></div>
                 </div>
               </div>
 
               <!-- Vendas Pré-Pago (Tokens STS) -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
-                  <span style="color:#14B8A6; font-weight:600;" id="pt-lbl-prepago-pct">💳 Vendas Pré-Pago (Tokens):</span>
-                  <span style="font-family:var(--font-mono); color:#14B8A6; font-weight:700;" id="pt-sel-prepago">-- MWh</span>
+                  <span style="color:var(--m2-teal); font-weight:600;" id="pt-lbl-prepago-pct">💳 Vendas Pré-Pago (Tokens):</span>
+                  <span style="font-family:var(--font-mono); color:var(--m2-teal); font-weight:700;" id="pt-sel-prepago">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
-                  <div class="flow-bar-fill" style="width:0%; background:#14B8A6;" id="pt-bar-prepago"></div>
+                  <div class="flow-bar-fill" style="width:0%; background:#0D9488;" id="pt-bar-prepago"></div>
                 </div>
               </div>
 
               <!-- Perda Técnica Ref. (5%) -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
-                  <span style="color:#60A5FA; font-weight:600;" id="pt-lbl-tec-pct">⚙️ Perda Técnica Ref. (5,0%):</span>
-                  <span style="font-family:var(--font-mono); color:#60A5FA; font-weight:700;" id="pt-sel-tec">-- MWh</span>
+                  <span style="color:var(--m2-blue); font-weight:600;" id="pt-lbl-tec-pct">⚙️ Perda Técnica Ref. (5,0%):</span>
+                  <span style="font-family:var(--font-mono); color:var(--m2-blue); font-weight:700;" id="pt-sel-tec">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
                   <div class="flow-bar-fill" style="width:5%; background:#60A5FA;" id="pt-bar-tec"></div>
@@ -2245,53 +2289,55 @@
               <!-- Perda Não Técnica (PNT) -->
               <div class="flow-bar-row">
                 <div class="flow-bar-labels">
-                  <span style="color:#E15759; font-weight:600;" id="pt-lbl-perda-pct">🚨 Perda Não Técnica (PNT):</span>
-                  <span style="font-family:var(--font-mono); color:#E15759; font-weight:700;" id="pt-sel-perda">-- MWh</span>
+                  <span style="color:var(--m2-red); font-weight:600;" id="pt-lbl-perda-pct">🚨 Perda Não Técnica (PNT):</span>
+                  <span style="font-family:var(--font-mono); color:var(--m2-red); font-weight:700;" id="pt-sel-perda">-- MWh</span>
                 </div>
                 <div class="flow-bar-track">
-                  <div class="flow-bar-fill" style="width:0%; background:#E15759;" id="pt-bar-perda"></div>
+                  <div class="flow-bar-fill" style="width:0%; background:#DC2626;" id="pt-bar-perda"></div>
                 </div>
               </div>
             </div>
+
+            <!-- Evolução Trimestral T1 -> T2 -> T3 do PT Selecionado -->
+            <div id="pt-evolucao-trims-box" style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:6px; padding:8px 10px;"></div>
 
             <!-- Indicadores Sénior do PT -->
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
-                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Prejuízo PNT / Trim.</div>
-                <div style="font-family:var(--font-mono); font-size:14.5px; font-weight:700; color:#E15759; margin-top:2px;" id="pt-sel-prejuizo">--</div>
-                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-delta">Δ Trim.: --</div>
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Prejuízo &amp; Intensidade PNT</div>
+                <div style="font-family:var(--font-mono); font-size:14px; font-weight:800; color:var(--m2-red); margin-top:2px;" id="pt-sel-prejuizo">--</div>
+                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px; font-family:var(--font-mono);" id="pt-sel-delta">--</div>
               </div>
               <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
-                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Dívida &amp; Clientes</div>
-                <div style="font-family:var(--font-mono); font-size:14.5px; font-weight:700; color:#F28E2B; margin-top:2px;" id="pt-sel-divida">--</div>
-                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-clientes">--</div>
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Dívida &amp; Unidades</div>
+                <div style="font-family:var(--font-mono); font-size:14px; font-weight:800; color:var(--m2-amber); margin-top:2px;" id="pt-sel-divida">--</div>
+                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;" id="pt-sel-clientes">--</div>
               </div>
               <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
-                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Risco Score v2 &amp; Fat. 0</div>
-                <div style="font-family:var(--font-mono); font-size:13.5px; font-weight:700; color:#FBBF24; margin-top:2px;" id="pt-sel-risco">--</div>
-                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;" id="pt-sel-cons-med">--</div>
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Risco v2 &amp; Consumo Espec.</div>
+                <div style="font-family:var(--font-mono); font-size:13px; font-weight:800; color:var(--m2-amber); margin-top:2px;" id="pt-sel-risco">--</div>
+                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px; font-family:var(--font-mono);" id="pt-sel-cons-med">--</div>
               </div>
               <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-radius:4px; padding:8px 10px;">
-                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Inspeções &amp; Diagnóstico</div>
+                <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Inspeções &amp; Diagnóstico</div>
                 <div style="font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--text-primary); margin-top:2px;" id="pt-sel-insp">--</div>
-                <div style="font-size:10px; margin-top:2px;" id="pt-sel-diag">--</div>
+                <div style="font-size:10.5px; margin-top:2px;" id="pt-sel-diag">--</div>
               </div>
             </div>
 
             <!-- Ação Rápida de Filtro -->
-            <button class="btn btn-amber" style="width:100%; justify-content:center; padding:9px 14px; font-size:12.5px;" onclick="filtrarPTNaTriagem()" id="btn-filtrar-pt-triagem">
-              🔍 Filtrar Clientes deste PT na Triagem
+            <button class="btn btn-amber" style="width:100%; justify-content:center; padding:8px 14px; font-size:12px;" onclick="filtrarPTNaTriagem()" id="btn-filtrar-pt-triagem">
+              🔍 Filtrar Clientes deste PT Exato na Triagem
             </button>
           </div>
 
-          <!-- Top 5 PTs Críticos -->
-          <div class="panel-box" style="padding:14px 16px;">
-            <div class="panel-title" style="margin-bottom:10px;">
-              <span>🏆</span> Top Postos de Transformação Mais Críticos da Ilha
+          <!-- Top PTs Críticos no Filtro Atual -->
+          <div class="panel-box" style="padding:12px 14px;">
+            <div class="panel-title" style="margin-bottom:8px; justify-content:space-between;">
+              <span>🏆 Top PTs por Volume PNT (Filtro Atual)</span>
+              <span style="font-size:10px; font-family:var(--font-mono); color:var(--text-muted);">Clique p/ isolar</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:8px;" id="ranking-pts-3d-list">
-              <!-- Preenchido via script -->
-            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; max-height:255px; overflow-y:auto;" id="ranking-pts-3d-list"></div>
           </div>
         </div>
       </div>
@@ -2300,28 +2346,28 @@
       <div style="display:grid; grid-template-columns:1.1fr 1fr; gap:14px;">
         <div class="panel-box" style="padding:14px 16px;">
           <div class="panel-header" style="margin-bottom:8px;">
-            <div class="panel-title"><span>🎯</span> Matriz de Priorização: Taxa de Perda (%) × Volume Perdido (MWh)</div>
-            <span style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">Quadrante Sup. Direito = Top Offenders</span>
+            <div class="panel-title"><span>🎯</span> Matriz Técnica: Taxa PNT (%) × Energia PNT Perdida (MWh)</div>
+            <span id="m2-pareto-resumo-lbl" style="font-size:10.5px; color:var(--m2-purple); font-weight:700; font-family:var(--font-mono);">Quadrante Sup. Direito = Prioridade Máxima</span>
           </div>
-          <div id="m2-matriz-priorizacao" style="width:100%; height:290px; position:relative;"></div>
+          <div id="m2-matriz-priorizacao" style="width:100%; height:295px; position:relative;"></div>
         </div>
 
         <div class="panel-box" style="padding:14px 16px; display:flex; flex-direction:column;">
           <div class="panel-header" style="margin-bottom:8px;">
-            <div class="panel-title"><span>🕵️</span> Top 10 Alvos de Inspeção no PT (<span id="m2-alvos-pt-nome" style="color:#60A5FA;">--</span>)</div>
-            <button class="btn" onclick="exportarAlvosPTCSV()" style="padding:4px 10px; font-size:11px;">📥 Exportar CSV Campo</button>
+            <div class="panel-title"><span>🕵️</span> Alvos Prioritários Score v2 no PT (<span id="m2-alvos-pt-nome" style="color:var(--m2-blue); font-family:var(--font-mono);">--</span>)</div>
+            <button class="btn" onclick="exportarAlvosPTCSV()" style="padding:4px 10px; font-size:11px;">📥 Exportar Alvos PT</button>
           </div>
-          <div class="table-scroll" style="max-height:290px; flex:1;">
-            <table>
+          <div class="table-scroll" style="max-height:295px; flex:1;">
+            <table class="m2-table">
               <thead>
                 <tr>
-                  <th style="text-align:center; width:50px;">Brigada</th>
+                  <th style="text-align:center; width:48px;">Brig.</th>
                   <th>CIL</th>
                   <th>Cliente</th>
                   <th>Tar.</th>
                   <th style="text-align:right;">Score v2</th>
                   <th style="text-align:right;">Dívida (ECV)</th>
-                  <th>Motivos Principais</th>
+                  <th>Fatores de Risco</th>
                 </tr>
               </thead>
               <tbody id="m2-tbody-alvos-pt"></tbody>
@@ -2330,38 +2376,37 @@
         </div>
       </div>
 
-      <!-- Tabela Consolidada por Localidade (Nos Mesmos Moldes dos PTs) -->
+      <!-- Tabela Consolidada por Localidade (Nos Mesmos Moldes dos PTs, Ordenável e Reativa) -->
       <div class="table-container" style="padding:14px 16px;">
         <div class="panel-header" style="margin-bottom:10px;">
           <div class="panel-title">
-            <span>🏘️</span> Balanço Energético Consolidado por Localidade (Somatório dos PTs • Clique numa Localidade para Filtrar Mapa e PTs)
+            <span>🏘️</span> Balanço Energético Consolidado por Localidade (Clique numa Localidade para Filtrar ou num Cabeçalho para Ordenar)
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span id="m2-loc-filtro-badge" class="panel-badge">21 localidades</span>
+            <span id="m2-loc-filtro-badge" class="panel-badge" style="cursor:pointer;" onclick="aoMudarSelectLocalidadeMod2('')" title="Clique para limpar o filtro de Localidade">21 localidades</span>
           </div>
         </div>
-        <div class="table-scroll" style="max-height:320px;">
-          <table>
+        <div class="table-scroll" style="max-height:340px;">
+          <table class="m2-table" id="m2-tbl-localidades">
             <thead>
               <tr>
-                <th>Localidade</th>
-                <th>Unid.</th>
-                <th style="text-align:right; white-space:nowrap;" title="Postos de Transformação medidos na Localidade">PTs</th>
-                <th style="text-align:right; white-space:nowrap;" title="Soma de Clientes BT Pós-Pago na Localidade">Cli. Pós</th>
-                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Soma de Medidores Pré-Pago na Localidade">Med. Pré</th>
-                <th style="text-align:right; white-space:nowrap;">QTD Fat. Zero</th>
-                <th style="text-align:right; white-space:nowrap;">QTD Med. &gt;20a</th>
-                <th style="text-align:right; white-space:nowrap;">QTD Leit. &gt;5m</th>
-                <th style="text-align:right; white-space:nowrap;">IP (MWh)</th>
-                <th style="text-align:right; white-space:nowrap;">Injetada</th>
-                <th style="text-align:right; white-space:nowrap;">Pós+IP</th>
-                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;">Pré-Pago</th>
-                <th style="text-align:right; white-space:nowrap; color:#34D399;">Tot. Contab.</th>
-                <th style="text-align:right; white-space:nowrap;">Perda Total</th>
-                <th style="text-align:right; white-space:nowrap;">Perda % (PNT %)</th>
-                <th style="text-align:right; white-space:nowrap;">Prejuízo PNT</th>
-                <th style="text-align:right; white-space:nowrap;">Dívida</th>
-                <th style="text-align:right; white-space:nowrap;">Risco v2</th>
+                <th class="m2-sortable" onclick="ordenarTabelaLocalidadesMod2('localidade')">Localidade</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('pts')">PTs</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('cli')">Cli. Pós</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-teal);" onclick="ordenarTabelaLocalidadesMod2('med_prep')">Med. Pré</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('fat_zero')">Fat. Zero</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('med_20a')">Med. &gt;20a</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('leit_5m')">Leit. &gt;5m</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('inj_kwh')">Injetada</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('pos_kwh')">Pós+IP</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-teal);" onclick="ordenarTabelaLocalidadesMod2('prep_kwh')">Pré-Pago</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-green);" onclick="ordenarTabelaLocalidadesMod2('fat_kwh')">Tot. Contab.</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('pnt_kwh')">Perda PNT ▼</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('taxa_pnt')">Perda % (PNT %)</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('intensidade_pnt')" title="kWh de PNT por unidade consumidora por mês">kWh PNT/Unid</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('prej_pnt')">Prejuízo PNT</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('divida')">Dívida</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaLocalidadesMod2('risco')">Risco v2</th>
                 <th style="text-align:center;">Severidade</th>
               </tr>
             </thead>
@@ -2371,43 +2416,39 @@
         </div>
       </div>
 
-      <!-- Tabela Completa de PTs Medidos (Balanço Real) -->
+      <!-- Tabela Completa de PTs Medidos (Balanço Real Ordenável) -->
       <div class="table-container" style="padding:14px 16px;">
         <div class="panel-header" style="margin-bottom:10px;">
           <div class="panel-title">
-            <span>⚡</span> Balanço Detalhado de Todos os PTs Medidos (SL7000 vs Pós-Pago BT + IP + Vendas Pré-Pago)
+            <span>⚡</span> Balanço Detalhado por Transformador (SL7000 vs Pós-Pago BT + IP + Vendas Pré-Pago • Cabeçalhos Ordenáveis)
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <select id="m2-filtro-diag" class="select-ctrl" style="min-width:210px; font-size:11.5px;" onchange="filtrarTabelaPTs()">
-              <option value="todos">Todos os PTs Medidos</option>
-              <option value="critico">Apenas Críticos (≥ 30%)</option>
-              <option value="piora">Com Piora (Δ ≥ +3,0 p.p.)</option>
-              <option value="anomalias">Anomalias de Cadastro / Medição</option>
-            </select>
+            <span id="m2-pts-count-badge" class="panel-badge">-- PTs</span>
           </div>
         </div>
-        <div class="table-scroll" style="max-height:380px;">
-          <table>
+        <div class="table-scroll" style="max-height:420px;">
+          <table class="m2-table" id="m2-tbl-pts">
             <thead>
               <tr>
-                <th>PT</th>
-                <th style="white-space:nowrap;">Contador Geral</th>
-                <th>Localidade</th>
-                <th style="text-align:right; white-space:nowrap;" title="Clientes BT Pós-Pago ativos no PT">Cli. Pós</th>
-                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Medidores Pré-Pago associados ao polígono/cadastro do PT">Med. Pré</th>
-                <th style="text-align:right; white-space:nowrap;" title="Clientes BT ativos no PT sem consumo faturado (> 0 kWh) no trimestre">QTD Fat. Zero</th>
-                <th style="text-align:right; white-space:nowrap;" title="Contadores instalados há mais de 20 anos">QTD Med. &gt;20a</th>
-                <th style="text-align:right; white-space:nowrap;" title="Contadores com última leitura há mais de 5 meses">QTD Leit. &gt;5m</th>
-                <th style="text-align:right; white-space:nowrap;">IP (Consumo)</th>
-                <th style="text-align:right; white-space:nowrap;">Injetada</th>
-                <th style="text-align:right; white-space:nowrap;" title="Energia Faturada Pós-Pago (Clientes BT + IP)">Pós+IP</th>
-                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Vendas de Energia Pré-Pago (Tokens STS) no trimestre">Pré-Pago</th>
-                <th style="text-align:right; white-space:nowrap; color:#34D399;" title="Energia Total Contabilizada (Pós-Pago + IP + Pré-Pago)">Tot. Contab.</th>
-                <th style="text-align:right; white-space:nowrap;">Perda % (PNT %)</th>
-                <th style="text-align:right; white-space:nowrap;">Δ Trim.</th>
-                <th style="text-align:right; white-space:nowrap;">Prejuízo PNT</th>
-                <th style="text-align:right; white-space:nowrap;">Risco v2</th>
-                <th style="text-align:right; white-space:nowrap;">kWh/Cli/Mês</th>
+                <th class="m2-sortable" onclick="ordenarTabelaPTsMod2('id')">PT</th>
+                <th style="white-space:nowrap;">Contador</th>
+                <th class="m2-sortable" onclick="ordenarTabelaPTsMod2('localidade')">Localidade</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('clientes')">Cli. Pós</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-teal);" onclick="ordenarTabelaPTsMod2('med_prepago')">Med. Pré</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('qtd_fat_zero')">Fat. Zero</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('qtd_med_20a')">Med. &gt;20a</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('qtd_leit_5m')">Leit. &gt;5m</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('fat_ip_kwh')">IP (kWh)</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('injetada')">Injetada</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('faturada_pos')">Pós+IP</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-teal);" onclick="ordenarTabelaPTsMod2('prepago')">Pré-Pago</th>
+                <th class="m2-sortable" style="text-align:right; color:var(--m2-green);" onclick="ordenarTabelaPTsMod2('faturada')">Tot. Contab.</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('perda_pnt')">PNT (MWh) ▼</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('taxa_pnt')">Perda % (PNT %)</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('delta_taxa_pp')">Δ Trim.</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('prejuizo_pnt_ecv')">Prejuízo PNT</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('intensidade_pnt')" title="kWh de PNT perdida por unidade consumidora/mês">kWh PNT/Unid</th>
+                <th class="m2-sortable" style="text-align:right;" onclick="ordenarTabelaPTsMod2('qtd_risco_alto')">Risco v2</th>
                 <th style="text-align:center;">Diagnóstico</th>
               </tr>
             </thead>
