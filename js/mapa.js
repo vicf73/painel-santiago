@@ -7,6 +7,7 @@
     let trimestreAtualPT = "2026-T3";
     let ptSelecionado3D = null;
     let ptIsoladoMapaMod2 = false;
+    let localidadeSelecionadaMod2 = "";
 
     let mapMod2 = null;
     let rendererMod2Canvas = null;
@@ -231,6 +232,11 @@
       setTxt("m2-kpi-fin-sub", `Perda Total: ~${prejTotM.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}M ECV / trim.`);
     }
 
+    function _normLocMod2(s) {
+      const limpo = String(s || "").replace(/\s+/g, " ").trim();
+      return limpo || "Sem Localidade";
+    }
+
     function aplicarFiltrosBalancoPT(autoZoom = true) {
       const fUni = document.getElementById("m2-filtro-uni")?.value || "";
       const filtroDiag = document.getElementById("m2-filtro-diag")?.value || "todos";
@@ -238,6 +244,7 @@
 
       PTS_FILTRADOS_MOD2 = DADOS_PTS_3D.filter(p => {
         if (fUni && p.desc_uni !== fUni) return false;
+        if (localidadeSelecionadaMod2 && _normLocMod2(p.raw?.localidade) !== localidadeSelecionadaMod2) return false;
         if (filtroDiag === "critico" && p.status !== "critico") return false;
         if (filtroDiag === "piora" && !(p.delta_taxa_pp !== null && Number(p.delta_taxa_pp) >= 3.0)) return false;
         if (filtroDiag === "anomalias" && !["erro_cadastro_neg", "salto_injecao", "ip_zerado", "subfaturacao_extrema"].includes(p.diagnostico)) return false;
@@ -259,7 +266,133 @@
       renderizarRankingPTs3D();
       renderizarMatrizPriorizacaoPTs();
       if (ptSelecionado3D) atualizarCardPT(ptSelecionado3D);
+      renderizarTabelaLocalidadesMod2();
       renderizarTabelaCompletaPTs(PTS_FILTRADOS_MOD2.map(x => x.raw));
+    }
+
+    function selecionarLocalidadeMod2(locNome) {
+      localidadeSelecionadaMod2 = (localidadeSelecionadaMod2 === locNome) ? "" : locNome;
+      ptIsoladoMapaMod2 = false;
+      aplicarFiltrosBalancoPT(true);
+    }
+
+    function renderizarTabelaLocalidadesMod2() {
+      const tbody = document.getElementById("m2-tbody-localidades");
+      const tfoot = document.getElementById("m2-tfoot-localidades");
+      const badge = document.getElementById("m2-loc-filtro-badge");
+      if (!tbody) return;
+
+      const tri = BALANCO_TRIMS[trimestreAtualPT];
+      const fUni = document.getElementById("m2-filtro-uni")?.value || "";
+      const todosRaw = (tri?.pts || []).filter(p => !fUni || (p.desc_uni || "Praia") === fUni);
+
+      const grupos = {};
+      todosRaw.forEach(p => {
+        const loc = _normLocMod2(p.localidade);
+        if (!grupos[loc]) {
+          grupos[loc] = {
+            localidade: loc, desc_uni: p.desc_uni || "Praia", pts: 0,
+            cli: 0, med_prep: 0, fat_zero: 0, med_20a: 0, leit_5m: 0,
+            ip_kwh: 0, inj_kwh: 0, pos_kwh: 0, prep_kwh: 0, fat_kwh: 0,
+            divida: 0, risco: 0,
+          };
+        }
+        const g = grupos[loc];
+        const fatTot = Number(p.faturada_kwh || 0);
+        const fatPrep = Number(p.fat_prepago_kwh || 0);
+        const fatPos = p.faturada_pos_kwh !== undefined ? Number(p.faturada_pos_kwh || 0) : Math.max(fatTot - fatPrep, 0);
+        g.pts += 1;
+        g.cli += Number(p.qtd_clientes || 0);
+        g.med_prep += Number(p.qtd_med_prepago || 0);
+        g.fat_zero += Number(p.qtd_fat_zero || 0);
+        g.med_20a += Number(p.qtd_med_20a || 0);
+        g.leit_5m += Number(p.qtd_leit_5m || 0);
+        g.ip_kwh += Number(p.fat_ip_kwh || 0);
+        g.inj_kwh += Number(p.injetada_kwh || 0);
+        g.pos_kwh += fatPos;
+        g.prep_kwh += fatPrep;
+        g.fat_kwh += fatTot;
+        g.divida += Number(p.divida_ecv || 0);
+        g.risco += Number(p.qtd_risco_alto || 0);
+      });
+
+      const lista = Object.values(grupos).map(g => {
+        const perdaKwh = g.inj_kwh - g.fat_kwh;
+        const pntKwh = perdaKwh - 0.05 * g.inj_kwh;
+        const taxa = g.inj_kwh > 0 ? (perdaKwh / g.inj_kwh) * 100 : 0;
+        const taxaPnt = g.inj_kwh > 0 ? (pntKwh / g.inj_kwh) * 100 : 0;
+        const prejPnt = Math.max(0, pntKwh) * 35.81;
+        const st = taxa >= 30 ? "critico" : (taxa >= 15 ? "alerta" : "normal");
+        return { ...g, perda_kwh: perdaKwh, pnt_kwh: pntKwh, taxa, taxa_pnt: taxaPnt, prej_pnt: prejPnt, status: st };
+      }).sort((a, b) => b.perda_kwh - a.perda_kwh);
+
+      if (badge) {
+        badge.textContent = localidadeSelecionadaMod2
+          ? `Filtro: ${localidadeSelecionadaMod2} (clique p/ limpar)`
+          : `${lista.length} localidades`;
+      }
+
+      let sPts = 0, sCli = 0, sPrepM = 0, sFz = 0, sM20 = 0, sL5 = 0, sIp = 0, sInj = 0, sPos = 0, sPrep = 0, sFat = 0, sPerda = 0, sPrej = 0, sDiv = 0, sRisco = 0;
+      tbody.innerHTML = lista.map(g => {
+        const ehAtiva = localidadeSelecionadaMod2 === g.localidade;
+        const cor = g.status === "critico" ? "#F87171" : g.status === "alerta" ? "#FBBF24" : "#34D399";
+        const lblSt = g.status === "critico" ? "Crítico" : g.status === "alerta" ? "Alerta" : "Normal";
+        const locEsc = g.localidade.replace(/'/g, "\\'");
+        sPts += g.pts; sCli += g.cli; sPrepM += g.med_prep; sFz += g.fat_zero; sM20 += g.med_20a; sL5 += g.leit_5m;
+        sIp += g.ip_kwh; sInj += g.inj_kwh; sPos += g.pos_kwh; sPrep += g.prep_kwh; sFat += g.fat_kwh;
+        sPerda += g.perda_kwh; sPrej += g.prej_pnt; sDiv += g.divida; sRisco += g.risco;
+        return `
+          <tr style="cursor:pointer; ${ehAtiva ? 'background:rgba(56,189,248,0.16); outline:1px solid rgba(56,189,248,0.5);' : ''}" onclick="selecionarLocalidadeMod2('${locEsc}')">
+            <td style="font-weight:700; color:#60A5FA;">${ehAtiva ? "▶ " : ""}${g.localidade}</td>
+            <td style="font-size:11px; color:var(--text-secondary);">${g.desc_uni}</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${g.pts}</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${g.cli.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#2DD4BF;">${g.med_prep.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24;">${g.fat_zero.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); color:#A78BFA;">${g.med_20a.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); color:#F87171;">${g.leit_5m.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24;">${(g.ip_kwh / 1000).toFixed(1)}</td>
+            <td style="text-align:right; font-family:var(--font-mono);">${(g.inj_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono);">${(g.pos_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#2DD4BF;">${(g.prep_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#34D399;">${(g.fat_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:${cor};">${(g.perda_kwh / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:800; color:${cor}; white-space:nowrap;">${g.taxa.toFixed(1)}% <span style="font-size:10px; font-weight:500; color:var(--text-muted);">(${g.taxa_pnt.toFixed(1)}%)</span></td>
+            <td style="text-align:right; font-family:var(--font-mono); color:#FBBF24;">${(g.prej_pnt / 1e6).toFixed(2)}M</td>
+            <td style="text-align:right; font-family:var(--font-mono);">${(g.divida / 1e6).toFixed(1)}M</td>
+            <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#F87171;">${g.risco}</td>
+            <td style="text-align:center;"><span class="badge" style="color:${cor}; border:1px solid ${cor}; font-size:9.5px;">${lblSt}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      if (tfoot) {
+        const txTot = sInj > 0 ? ((sPerda / sInj) * 100).toFixed(1) : "0.0";
+        const pntTot = sInj > 0 ? (((sPerda - 0.05 * sInj) / sInj) * 100).toFixed(1) : "0.0";
+        tfoot.innerHTML = `
+          <tr style="border-top:2px solid var(--border-dim); background:var(--bg-panel-elevated); font-weight:800; font-family:var(--font-mono);">
+            <td>TOTAL (${lista.length} Localidades)</td>
+            <td>—</td>
+            <td style="text-align:right;">${sPts.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right;">${sCli.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#2DD4BF;">${sPrepM.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#FBBF24;">${sFz.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#A78BFA;">${sM20.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#F87171;">${sL5.toLocaleString("pt-PT")}</td>
+            <td style="text-align:right; color:#FBBF24;">${(sIp / 1000).toFixed(1)}</td>
+            <td style="text-align:right;">${(sInj / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right;">${(sPos / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#2DD4BF;">${(sPrep / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#34D399;">${(sFat / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#F87171;">${(sPerda / 1000).toFixed(1)} MWh</td>
+            <td style="text-align:right; color:#F87171;">${txTot}% (${pntTot}%)</td>
+            <td style="text-align:right; color:#FBBF24;">${(sPrej / 1e6).toFixed(1)}M</td>
+            <td style="text-align:right;">${(sDiv / 1e6).toFixed(1)}M</td>
+            <td style="text-align:right; color:#F87171;">${sRisco.toLocaleString("pt-PT")}</td>
+            <td></td>
+          </tr>
+        `;
+      }
     }
 
     function aoMudarUnidadeMod2() {
@@ -737,6 +870,7 @@
       });
       const elDiag = document.getElementById("m2-filtro-diag");
       if (elDiag) elDiag.value = "todos";
+      localidadeSelecionadaMod2 = "";
       ptIsoladoMapaMod2 = false;
       if (layerDestaqueMod2) layerDestaqueMod2.clearLayers();
       aplicarFiltrosBalancoPT(true);
