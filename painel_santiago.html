@@ -2330,6 +2330,47 @@
         </div>
       </div>
 
+      <!-- Tabela Consolidada por Localidade (Nos Mesmos Moldes dos PTs) -->
+      <div class="table-container" style="padding:14px 16px;">
+        <div class="panel-header" style="margin-bottom:10px;">
+          <div class="panel-title">
+            <span>🏘️</span> Balanço Energético Consolidado por Localidade (Somatório dos PTs • Clique numa Localidade para Filtrar Mapa e PTs)
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="m2-loc-filtro-badge" class="panel-badge">21 localidades</span>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:320px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Localidade</th>
+                <th>Unid.</th>
+                <th style="text-align:right; white-space:nowrap;" title="Postos de Transformação medidos na Localidade">PTs</th>
+                <th style="text-align:right; white-space:nowrap;" title="Soma de Clientes BT Pós-Pago na Localidade">Cli. Pós</th>
+                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;" title="Soma de Medidores Pré-Pago na Localidade">Med. Pré</th>
+                <th style="text-align:right; white-space:nowrap;">QTD Fat. Zero</th>
+                <th style="text-align:right; white-space:nowrap;">QTD Med. &gt;20a</th>
+                <th style="text-align:right; white-space:nowrap;">QTD Leit. &gt;5m</th>
+                <th style="text-align:right; white-space:nowrap;">IP (MWh)</th>
+                <th style="text-align:right; white-space:nowrap;">Injetada</th>
+                <th style="text-align:right; white-space:nowrap;">Pós+IP</th>
+                <th style="text-align:right; white-space:nowrap; color:#2DD4BF;">Pré-Pago</th>
+                <th style="text-align:right; white-space:nowrap; color:#34D399;">Tot. Contab.</th>
+                <th style="text-align:right; white-space:nowrap;">Perda Total</th>
+                <th style="text-align:right; white-space:nowrap;">Perda % (PNT %)</th>
+                <th style="text-align:right; white-space:nowrap;">Prejuízo PNT</th>
+                <th style="text-align:right; white-space:nowrap;">Dívida</th>
+                <th style="text-align:right; white-space:nowrap;">Risco v2</th>
+                <th style="text-align:center;">Severidade</th>
+              </tr>
+            </thead>
+            <tbody id="m2-tbody-localidades"></tbody>
+            <tfoot id="m2-tfoot-localidades"></tfoot>
+          </table>
+        </div>
+      </div>
+
       <!-- Tabela Completa de PTs Medidos (Balanço Real) -->
       <div class="table-container" style="padding:14px 16px;">
         <div class="panel-header" style="margin-bottom:10px;">
