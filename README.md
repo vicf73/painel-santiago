@@ -10,4 +10,4 @@ Plataforma unificada de telemetria comercial. auditoria de perdas não técnicas
 ## 🔐 Segurança & Conectividade
 - **Autenticação Obrigatória:** Protegido por **Supabase Auth** e políticas **Row-Level Security (RLS)** com controlo hierárquico de acessos (RBAC) e restrição geográfica por ilha.
 - **Base Consolidada em Tempo Real:** `122.149` contratos sincronizados na Região Sul (`95.729` em Santiago).
-- **Última publicação:** `02/12/2026 14:43`
+- **Última publicação:** `03/12/2026 09:01`
