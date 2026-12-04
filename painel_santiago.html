@@ -1172,19 +1172,19 @@
         <div class="kpi-card amber">
           <div class="kpi-label"><span>DÍVIDA TOTAL CARTEIRA</span><span id="lbl-kpi-div-subtipo">REGIÃO SUL (ECV)</span></div>
           <div class="kpi-value" id="kpi-div-total">13.554.547.629 ECV</div>
-          <div class="kpi-sub" id="kpi-div-total-sub">103.524 devedores (3.009.600 fat.) • Presc. &gt;5a: 6,83 B (50,4%)</div>
+          <div class="kpi-sub" id="kpi-div-total-sub">102.902 devedores (3.019.669 fat.) • Presc. &gt;5a: 6,86 B (50.6%)</div>
         </div>
 
         <div class="kpi-card red">
           <div class="kpi-label"><span>INADIMPLÊNCIA CRÍTICA</span><span>SEM AMORTIZAÇÃO</span></div>
-          <div class="kpi-value" id="kpi-div-critica">11.748.962.861 ECV</div>
-          <div class="kpi-sub" id="kpi-div-critica-sub">40.612 clientes (86.7% estagnada)</div>
+          <div class="kpi-value" id="kpi-div-critica">8.245.079.930 ECV</div>
+          <div class="kpi-sub" id="kpi-div-critica-sub">36.150 clientes (60.8% s/ pagamento 2026)</div>
         </div>
 
         <div class="kpi-card emerald">
           <div class="kpi-label"><span>COBRANÇA REALIZADA 2026</span><span>ARRECADADO COB_J</span></div>
-          <div class="kpi-value" id="kpi-div-arrecadado">2.541.070.380 ECV</div>
-          <div class="kpi-sub" id="kpi-div-arrecadado-sub">62.912 pagadores (2026)</div>
+          <div class="kpi-value" id="kpi-div-arrecadado">5.315.413.115 ECV</div>
+          <div class="kpi-sub" id="kpi-div-arrecadado-sub">76.218 contas c/ cobrança (2026)</div>
         </div>
 
         <div class="kpi-card cyan">
@@ -1195,25 +1195,25 @@
 
         <div class="kpi-card purple">
           <div class="kpi-label"><span>TICKET MÉDIO DEVEDOR</span><span>EXPOSIÇÃO / CLIENTE</span></div>
-          <div class="kpi-value" id="kpi-div-ticket-medio">130.871 ECV</div>
+          <div class="kpi-value" id="kpi-div-ticket-medio">131.723 ECV</div>
           <div class="kpi-sub" id="kpi-div-ticket-medio-sub">Média: 29.1 fat./cliente</div>
         </div>
 
         <div class="kpi-card amber" style="cursor:pointer;" onclick="document.getElementById('div-faixa').value='250k'; aplicarFiltrosDivida(1);" title="Clique para filtrar os Grandes Devedores (&gt; 250.000 ECV)">
           <div class="kpi-label"><span>CONCENTRAÇÃO TOP DEVEDORES</span><span>PARETO 80/20</span></div>
-          <div class="kpi-value" id="kpi-div-grandes">11.494.688.817 ECV</div>
-          <div class="kpi-sub" id="kpi-div-grandes-sub">5.541 contas &gt;250k (84.8% da dívida) • 989 &gt;1M</div>
+          <div class="kpi-value" id="kpi-div-grandes">11.301.275.678 ECV</div>
+          <div class="kpi-sub" id="kpi-div-grandes-sub">7.123 contas &gt;250k (83.4% da dívida) • 1.156 &gt;1M</div>
         </div>
 
         <div class="kpi-card red" style="cursor:pointer;" onclick="ativarAcaoGestao('fraude_cf1')" title="Clique para filtrar Devedores com Auto de Fraude CF1">
           <div class="kpi-label"><span>DEVEDORES C/ AUTO CF1</span><span>FRAUDE + DÍVIDA</span></div>
-          <div class="kpi-value" id="kpi-div-cf1">5.681 clientes</div>
-          <div class="kpi-sub" id="kpi-div-cf1-sub">Dív. CF1: 108.580.309 ECV • MP: 692</div>
+          <div class="kpi-value" id="kpi-div-cf1">6.500 clientes</div>
+          <div class="kpi-sub" id="kpi-div-cf1-sub">Dív. CF1: 110.442.184 ECV • MP: 783</div>
         </div>
 
         <div class="kpi-card cyan">
           <div class="kpi-label"><span>CARTEIRA EM RISCO</span><span>CRÍTICO + ALTO</span></div>
-          <div class="kpi-value" id="kpi-div-risco">17.933 clientes</div>
+          <div class="kpi-value" id="kpi-div-risco">19.390 clientes</div>
           <div class="kpi-sub" id="kpi-div-risco-sub">9.968 Crít. / 7.965 Alto • Sc: 18.7/100</div>
         </div>
       </section>
@@ -1234,16 +1234,16 @@
               🌐 Todos (<span id="pill-tot-div">13.554.547.629 ECV</span>)
             </button>
             <button class="btn-prod-pill" id="btn-prod-elet" onclick="selecionarProdutoDivida('__ELETRICIDADE__')">
-              ⚡ Eletricidade (<span id="pill-elet-div">8.102.944.044 ECV</span>)
+              ⚡ Eletricidade (<span id="pill-elet-div">8.080.075.825 ECV</span>)
             </button>
             <button class="btn-prod-pill" id="btn-prod-agua-ads" onclick="selecionarProdutoDivida('AG_ADS')">
-              💧 AdS Especial (<span id="pill-agua-ads-div">4.102.843.957 ECV</span>)
+              💧 AdS Especial (<span id="pill-agua-ads-div">4.132.799.417 ECV</span>)
             </button>
             <button class="btn-prod-pill" id="btn-prod-agua-outros" onclick="selecionarProdutoDivida('AG_OUTROS')">
-              🚰 Restantes Água AG (<span id="pill-agua-outros-div">1.342.455.578 ECV</span>)
+              🚰 Restantes Água AG (<span id="pill-agua-outros-div">1.341.672.387 ECV</span>)
             </button>
             <button class="btn-prod-pill" id="btn-prod-agua" onclick="selecionarProdutoDivida('AG')">
-              🌊 Total Água (<span id="pill-agua-div">5.445.299.535 ECV</span>)
+              🌊 Total Água (<span id="pill-agua-div">5.474.471.804 ECV</span>)
             </button>
           </div>
         </div>
@@ -1256,9 +1256,7 @@
                 <span>⚡ ELETRICIDADE (EB/EE/EM)</span>
                 <span class="badge badge-warn" style="font-size:9px;" id="prod-pct-elet">59.8%</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:var(--text-primary); margin:4px 0;" id="prod-val-elet">
-                8.102.944.044 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:var(--text-primary); margin:4px 0;" id="prod-val-elet">8.080.075.825 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-elet">
                 103.504 devedores (2.707.770 fat.) • Rede Elétrica
               </div>
@@ -1273,9 +1271,7 @@
                 <span>💧 CONTA ESPECIAL AdS</span>
                 <span class="badge" style="background:rgba(6,182,212,0.25); color:#22D3EE; border:1px solid #06B6D4; font-size:9px;" id="prod-pct-agua">30.3% (75.3% Água)</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#38BDF8; margin:4px 0;" id="prod-val-agua">
-                4.102.843.957 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#38BDF8; margin:4px 0;" id="prod-val-agua">4.132.799.417 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-agua">
                 2 CILs AdS (112 fat.: 1,67B E021 + 2,43B Sul 07)
               </div>
@@ -1290,9 +1286,7 @@
                 <span>🚰 RESTANTES CLIENTES ÁGUA</span>
                 <span class="badge" style="background:rgba(56,189,248,0.18); color:#7DD3FC; border:1px solid rgba(56,189,248,0.4); font-size:9px;" id="prod-pct-agua-outros">9.9% (24.7% Água)</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#E0F2FE; margin:4px 0;" id="prod-val-agua-outros">
-                1.342.455.578 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#E0F2FE; margin:4px 0;" id="prod-val-agua-outros">1.341.672.387 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-agua-outros">
                 11.477 clientes AG (418.790 fat. • Dom/Aut/Priv)
               </div>
@@ -1307,9 +1301,7 @@
                 <span>👥 OUTROS CLIENTES (CIL+ID)</span>
                 <span class="badge badge-warn" style="font-size:9px;" id="prod-pct-outros-tit">8.3% (95.9% Presc.)</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#FBBF24; margin:4px 0;" id="prod-val-outros-tit">
-                1.124.876.917 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:16.5px; font-weight:800; color:#FBBF24; margin:4px 0;" id="prod-val-outros-tit">1.165.893.411 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-secondary);" id="prod-det-outros-tit">
                 9.996 CILs c/ dív. ant. • 1.078,6M Presc. &gt;5a (+ 34,5M CIL 99999999)
               </div>
@@ -1325,11 +1317,9 @@
             <div>
               <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#FB7185; font-weight:700;">
                 <span>⏳ DÍVIDA PRESCRITA (&gt; 5 ANOS)</span>
-                <span class="badge" style="background:rgba(244,63,94,0.2); color:#FB7185; border:1px solid rgba(244,63,94,0.4); font-size:9px;" id="ind-pct-prescrita">50.4% da Carteira</span>
+                <span class="badge" style="background:rgba(244,63,94,0.2); color:#FB7185; border:1px solid rgba(244,63,94,0.4); font-size:9px;" id="ind-pct-prescrita">50.6% da Carteira</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#FDA4AF; margin:3px 0;" id="ind-val-prescrita">
-                6.825.450.741 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#FDA4AF; margin:3px 0;" id="ind-val-prescrita">6.861.651.354 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-prescrita">
                 42.288 CILs (2.148.957 fat. &lt; Nov/2021) • 07 Sul + 70 SARL
               </div>
@@ -1342,11 +1332,9 @@
             <div>
               <div style="display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:#34D399; font-weight:700;">
                 <span>✅ DÍVIDA EXIGÍVEL (≤ 5 ANOS)</span>
-                <span class="badge badge-ok" style="font-size:9px;" id="ind-pct-exigivel">49.6% da Carteira</span>
+                <span class="badge badge-ok" style="font-size:9px;" id="ind-pct-exigivel">49.4% da Carteira</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#6EE7B7; margin:3px 0;" id="ind-val-exigivel">
-                6.722.792.838 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#6EE7B7; margin:3px 0;" id="ind-val-exigivel">6.692.896.275 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-exigivel">
                 860.643 fat. recentes • EDEC 17 (1,53B • 100%) + AdS (3,81B)
               </div>
@@ -1361,9 +1349,7 @@
                 <span>🔌 BAIXA POR DÍVIDA (EST 25)</span>
                 <span class="badge badge-purple" style="font-size:9px;" id="ind-pct-baixa-div">28.7% (89.1% Presc.)</span>
               </div>
-              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#E9D5FF; margin:3px 0;" id="ind-val-baixa-div">
-                3.883.174.004 ECV
-              </div>
+              <div style="font-family:var(--font-display); font-size:15.5px; font-weight:800; color:#E9D5FF; margin:3px 0;" id="ind-val-baixa-div">3.893.189.060 ECV</div>
               <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary);" id="ind-det-baixa-div">
                 26.760 CILs c/ baixa p/ dívida • 3,46 B ECV prescritos &gt;5a
               </div>
