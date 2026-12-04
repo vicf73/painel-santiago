@@ -185,6 +185,17 @@
       carregarSeloAuditoriaETL();
       carregarListasFiltros();
       aplicarFiltros(1);
+
+      // Suporte a deep-link (?mod=mod0..mod5) vindo da Tabela Story Executivo
+      try {
+        const modParam = new URLSearchParams(window.location.search).get("mod");
+        if (modParam && /^mod[0-5]$/.test(modParam) && typeof selecionarModulo === "function") {
+          const tabBtn = document.getElementById(`tab-btn-${modParam}`);
+          if (!tabBtn || tabBtn.style.display !== "none") {
+            selecionarModulo(modParam);
+          }
+        }
+      } catch (e) {}
     }
 
     async function submeterLoginSantiago(ev) {
