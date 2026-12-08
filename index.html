@@ -11,15 +11,18 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EDEC • Painel Analítico Comercial Santiago — Padrão Tableau Public</title>
+  <!-- Fase 0 Segurança: CSP restringe origens de scripts, estilos, imagens e ligações de dados (anti-XSS / anti-exfiltração) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://unpkg.com https://*.basemaps.cartocdn.com https://mt1.google.com; connect-src 'self' https://esbbohmkgbcrpegqvagk.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>EDEC • Sala de Comando &amp; Telemetria Comercial — Região Sul</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="config_santiago.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <link rel="stylesheet" href="css/painel.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+  <script src="config_santiago.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" integrity="sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/painel.css?v=20261208hd2" />
 </head>
 <body class="auth-locked">
   <!-- =========================================================================
@@ -27,11 +30,22 @@
        ========================================================================= -->
   <div id="santiago-auth-gate" class="auth-gate-overlay">
     <div class="auth-card">
+      <div class="auth-coord-kicker">14°55'N 23°30'W • DESPACHO COMERCIAL REGIÃO SUL</div>
       <div class="auth-brand-row">
-        <div class="auth-badge-shield">🔐</div>
+        <div class="auth-badge-shield" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M13.5 2L5 13.2H11.6L10.5 22L19 10.8H12.4L13.5 2Z" fill="url(#edecBoltLogin)" stroke="#E0F2FE" stroke-width="1.2" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="edecBoltLogin" x1="5" y1="2" x2="19" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8"/>
+                <stop offset="1" stop-color="#F59E0B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
         <div>
-          <div class="auth-title">EDEC • Acesso Seguro Santiago</div>
-          <div class="auth-subtitle">Telemetria Comercial, Dívida, CF1 &amp; Story Executivo</div>
+          <div class="auth-title">EDEC • Sala de Comando</div>
+          <div class="auth-subtitle">Telemetria PNT, Dívida Consolidada, Pré-Pago &amp; Jurídico CF1</div>
         </div>
       </div>
       <form id="form-login-santiago" onsubmit="submeterLoginSantiago(event)">
@@ -111,6 +125,8 @@
                 <option value="direcao">🏛️ Direção Executiva (Story + Painel + Export)</option>
                 <option value="gestor" selected>📊 Gestor Operacional (Painel + Dívida + Export)</option>
                 <option value="operador">🛠️ Operador / Analista (Consulta Operacional)</option>
+                <option value="lancador_autos">📝 Lançador de Autos (Apenas Lançamento • Base Oculta)</option>
+                <option value="juridico">⚖️ Departamento Jurídico (Consulta &amp; Seguimento Processual)</option>
                 <option value="visualizador">👁️ Visualizador (Apenas Leitura Básica)</option>
               </select>
             </div>
@@ -141,6 +157,14 @@
               <label class="rbac-check-item">
                 <input type="checkbox" id="rbac-perm-export" checked />
                 <span>⬇ Permitir Exportação de Ficheiros CSV</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-lancar-autos" checked />
+                <span>📝 Lançar Autos de Vistoria (Autopreenchimento)</span>
+              </label>
+              <label class="rbac-check-item">
+                <input type="checkbox" id="rbac-perm-juridico" checked />
+                <span>⚖️ Gabinete Jurídico (Tramitação &amp; Consulta Autos)</span>
               </label>
               <label class="rbac-check-item">
                 <input type="checkbox" id="rbac-ativo" checked />
@@ -212,103 +236,129 @@
   </div>
 
 
-  <!-- TOP SCADA TELEMETRY HEADER -->
+  <!-- TOP SCADA TELEMETRY HEADER — MERIDIANO ATLÂNTICO -->
   <header class="scada-topbar">
     <div class="brand-cluster">
-      <div class="brand-emblem" title="Tableau Public Analytics Standard">
-        <div class="tableau-cross-logo">
-          <div></div><div class="t-mark t-t"></div><div></div>
-          <div class="t-mark t-l"></div><div class="t-mark t-c"></div><div class="t-mark t-r"></div>
-          <div></div><div class="t-mark t-b"></div><div></div>
-        </div>
+      <div class="brand-emblem" title="EDEC • Sala de Comando &amp; Telemetria Comercial">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.25"/>
+          <path d="M3.2 12H20.8" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+          <path d="M13.2 3.5L6.8 12.6H12.1L10.8 20.5L17.2 11.4H11.9L13.2 3.5Z" fill="url(#edecCrestGrad)"/>
+          <defs>
+            <linearGradient id="edecCrestGrad" x1="6.8" y1="3.5" x2="17.2" y2="20.5" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0284C7"/>
+              <stop offset="0.55" stop-color="#38BDF8"/>
+              <stop offset="1" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+        </svg>
       </div>
       <div class="brand-titles">
         <h1>
-          EDEC • TELEMETRIA COMERCIAL, FRAUDE CF1 &amp; COBRANÇA
+          EDEC • TELEMETRIA COMERCIAL &amp; CONTROLO DE PERDAS
           <span class="brand-tag">SANTIAGO • FOGO • MAIO • BRAVA</span>
         </h1>
-        <p>Base Consolidada Multiusuário • Contratos, Dívida, Autos CF1/Jurídico, Cobrança 2026 (COB_J), Faturação T3 &amp; PTs</p>
+        <p>Lakehouse Consolidado • 122,1k Contratos, Dívida Multiempresa, Balanço PT, Pré-Pago, OS &amp; Gabinete Jurídico CF1</p>
       </div>
     </div>
 
     <div class="telemetry-status">
-      <!-- SELETOR DE TEMA TABLEAU PUBLIC / DARK -->
-      <div class="theme-switch-wrap" title="Alternar entre Padrão Tableau Public e Modo Dark">
-        <button id="theme-btn-light" class="theme-toggle-btn active" onclick="setTema('light')">
-          <span>📊</span> <span>Tableau</span>
-        </button>
-        <button id="theme-btn-dark" class="theme-toggle-btn" onclick="setTema('dark')">
-          <span>🌙</span> <span>Dark</span>
-        </button>
+      <!-- CÁPSULA 1: TEMA & ESTADO DE TELEMETRIA -->
+      <div class="topbar-capsule">
+        <div class="theme-switch-wrap" title="Alternar entre Modo Claro Editorial e Modo Escuro de Comando">
+          <button id="theme-btn-light" class="theme-toggle-btn active" onclick="setTema('light')">
+            <span>☀️</span> <span>Claro</span>
+          </button>
+          <button id="theme-btn-dark" class="theme-toggle-btn" onclick="setTema('dark')">
+            <span>🌙</span> <span>Comando</span>
+          </button>
+        </div>
+        <div class="status-pill">
+          <span class="pulse-dot" id="conn-dot"></span>
+          <span id="conn-text">CONECTANDO SUPABASE...</span>
+        </div>
+        <div class="status-pill mono-pill" id="latency-pill">LATÊNCIA: -- ms</div>
+        <div class="status-pill" id="etl-audit-pill" title="Auditoria de Carga e Reconciliação ETL">
+          🕒 <span id="etl-audit-text">Carga: --</span>
+        </div>
       </div>
-      <div class="status-pill">
-        <span class="pulse-dot" id="conn-dot"></span>
-        <span id="conn-text">CONECTANDO SUPABASE...</span>
-      </div>
-      <div class="status-pill" id="latency-pill">LATÊNCIA: -- ms</div>
-      <div class="status-pill" id="etl-audit-pill" style="border-color:rgba(16,185,129,0.4); color:var(--text-secondary);" title="Auditoria de Carga e Reconciliação ETL">
-        🕒 <span id="etl-audit-text">Carga: --</span>
-      </div>
-      <button class="btn" id="btn-limpar-global" onclick="resetarFiltrosModuloAtivo()" title="Limpar todos os filtros da aba ativa">
-        ↺ Limpar Filtros
-      </button>
 
-      <a href="apresentacao_edec_administracao.html" target="_blank" class="btn" id="btn-story-executivo" style="text-decoration:none; border-color:var(--accent-cyan); color:var(--accent-cyan); font-weight:600;" title="Abrir Tabela Story Executivo">
-        📑 TABELA STORY EXECUTIVO
-      </a>
-      <a href="dtcp.html" target="_blank" class="btn" id="btn-portal-dtcp" style="text-decoration:none; border-color:#10B981; color:#10B981; font-weight:600;" title="Abrir Portal Independente da Pasta DTCP (Folhas, Autos e Métricas)">
-        📁 PORTAL DTCP
-      </a>
-      <button class="btn btn-amber" onclick="exportarCSVModuloAtivo(this)" id="btn-export" title="Exporta em CSV os registos filtrados da aba ativa">
-        ⬇ Exportar CSV Completo (Filtro Atual)
-      </button>
-      <!-- CONTROLOS DE UTILIZADOR & ADMINISTRAÇÃO RBAC -->
-      <div class="status-pill" id="auth-user-pill" style="display:none; border-color:var(--accent-cyan); gap:6px;" title="Utilizador Autenticado">
-        <span id="auth-user-label" style="font-weight:700; color:var(--text-primary);">--</span>
+      <!-- CÁPSULA 2: PORTAIS EXECUTIVOS -->
+      <div class="topbar-capsule">
+        <a href="apresentacao_edec_administracao.html" target="_blank" class="btn btn-portal-link" id="btn-story-executivo" title="Abrir Tabela Story Executivo 360°">
+          📑 Story Executivo
+        </a>
+        <a href="dtcp.html" target="_blank" class="btn btn-dtcp-link" id="btn-portal-dtcp" title="Abrir Portal Independente da Pasta DTCP (Folhas, Autos e Métricas)">
+          📁 Portal DTCP
+        </a>
       </div>
-      <button class="btn" id="btn-gestao-users" onclick="abrirModalGestaoUtilizadores()" style="display:none; border-color:#F87171; color:#F87171; font-weight:700;" title="Criar, editar utilizadores e gerir níveis de acesso">
-        👥 Utilizadores &amp; Acessos
-      </button>
-      <button class="btn" id="btn-minha-senha" onclick="abrirModalMinhaSenha()" style="display:none;" title="Alterar a minha palavra-passe">
-        🔑 Senha
-      </button>
-      <button class="btn" id="btn-logout-santiago" onclick="terminarSessaoSantiago()" style="display:none;" title="Terminar sessão com segurança">
-        🚪 Sair
-      </button>
+
+      <!-- CÁPSULA 3: AÇÕES OPERACIONAIS & IDENTIDADE RBAC -->
+      <div class="topbar-capsule">
+        <button class="btn" id="btn-limpar-global" onclick="resetarFiltrosModuloAtivo()" title="Limpar todos os filtros da aba ativa">
+          ↺ Limpar
+        </button>
+        <button class="btn btn-amber" onclick="exportarCSVModuloAtivo(this)" id="btn-export" title="Exporta em CSV os registos filtrados da aba ativa">
+          ⬇ Exportar CSV
+        </button>
+        <div class="status-pill user-id-pill" id="auth-user-pill" style="display:none;" title="Utilizador Autenticado">
+          <span id="auth-user-label">--</span>
+        </div>
+        <button class="btn btn-rbac-admin" id="btn-gestao-users" onclick="abrirModalGestaoUtilizadores()" style="display:none;" title="Criar, editar utilizadores e gerir níveis de acesso">
+          👥 Acessos
+        </button>
+        <button class="btn" id="btn-minha-senha" onclick="abrirModalMinhaSenha()" style="display:none;" title="Alterar a minha palavra-passe">
+          🔑 Senha
+        </button>
+        <button class="btn btn-logout" id="btn-logout-santiago" onclick="terminarSessaoSantiago()" style="display:none;" title="Terminar sessão com segurança">
+          🚪 Sair
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="workspace">
 
-    <!-- BARRA DE NAVEGAÇÃO POR MÓDULOS -->
+    <!-- COMMAND DOCK DE ALTA RESOLUÇÃO (7 MÓDULOS EM SEQUÊNCIA 00 -> 06) -->
     <nav class="module-nav" aria-label="Módulos do Sistema">
       <div class="module-tabs">
         <button class="mod-tab-btn" id="tab-btn-mod0" onclick="selecionarModulo('mod0')">
-          📈 0. Visão Executiva (Gold)
+          <span class="mod-idx">00</span>
+          <span class="mod-tab-title">Visão Executiva</span>
+          <span class="mod-pill-soon pill-emerald">Gold</span>
         </button>
         <button class="mod-tab-btn active" id="tab-btn-mod1" onclick="selecionarModulo('mod1')">
-          📊 1. Triagem &amp; Contratos
-        </button>
-
-        <button class="mod-tab-btn" id="tab-btn-mod3" onclick="selecionarModulo('mod3')">
-
-          💰 3. Dívida &amp; Inadimplência
-
+          <span class="mod-idx">01</span>
+          <span class="mod-tab-title">Triagem &amp; Contratos</span>
+          <span class="mod-pill-soon pill-cyan">122,1k</span>
         </button>
         <button class="mod-tab-btn" id="tab-btn-mod2" onclick="selecionarModulo('mod2')">
-          🌐 2. Mapa GIS &amp; Balanço PT
-          <span class="mod-pill-soon" style="background:rgba(16,185,129,0.14); color:#34D399; border-color:rgba(16,185,129,0.4); font-weight:700;">Balanço Real</span>
+          <span class="mod-idx">02</span>
+          <span class="mod-tab-title">Mapa GIS &amp; Balanço PT</span>
+          <span class="mod-pill-soon pill-teal">PNT Real</span>
+        </button>
+        <button class="mod-tab-btn" id="tab-btn-mod3" onclick="selecionarModulo('mod3')">
+          <span class="mod-idx">03</span>
+          <span class="mod-tab-title">Dívida &amp; Inadimplência</span>
+          <span class="mod-pill-soon pill-amber">4 Emp.</span>
         </button>
         <button class="mod-tab-btn" id="tab-btn-mod4" onclick="selecionarModulo('mod4')">
-          💳 4. Pré-Pagamento
-          <span class="mod-pill-soon" style="background:rgba(59,130,246,0.14); color:#60A5FA; border-color:rgba(59,130,246,0.4); font-weight:700;">Tokens &amp; Risco</span>
+          <span class="mod-idx">04</span>
+          <span class="mod-tab-title">Pré-Pagamento</span>
+          <span class="mod-pill-soon pill-blue">Tokens</span>
         </button>
         <button class="mod-tab-btn" id="tab-btn-mod5" onclick="selecionarModulo('mod5')">
-          🛠️ 5. Ordens de Serviço &amp; Tesouraria
-          <span class="mod-pill-soon" style="background:rgba(167,139,250,0.16); color:#A78BFA; border-color:rgba(167,139,250,0.45); font-weight:700;">66,3k OS &amp; Caixa</span>
+          <span class="mod-idx">05</span>
+          <span class="mod-tab-title">Ordens de Serviço</span>
+          <span class="mod-pill-soon pill-purple">74,6k OS</span>
+        </button>
+        <button class="mod-tab-btn" id="tab-btn-mod6" onclick="selecionarModulo('mod6')">
+          <span class="mod-idx">06</span>
+          <span class="mod-tab-title">Autos &amp; Jurídico</span>
+          <span class="mod-pill-soon pill-rose">CF1 • MP</span>
         </button>
       </div>
-      <div id="lbl-modulo-ativo" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding-right:6px;">
+      <div id="lbl-modulo-ativo" class="module-active-readout">
         ARQUITETURA MODULAR EDEC • MÓDULO 1 ATIVO
       </div>
     </nav>
@@ -340,7 +390,7 @@
       </div>
 
       <!-- KPIs Executivos Gold (8 cards) -->
-      <div class="kpi-strip" style="grid-template-columns: repeat(8, 1fr);">
+      <div class="kpi-strip kpi-strip-8">
         <div class="kpi-card">
           <div class="kpi-label"><span id="g-lbl-fat17">FATURAÇÃO EDEC (17)</span><span id="g-lbl-fat17-scope">2026</span></div>
           <div class="kpi-value" id="g-kpi-fat17">--</div>
@@ -2144,7 +2194,7 @@
       </div>
 
       <!-- KPIs Reais e Analíticos do Balanço Energético (6 Cards de Alto Contraste) -->
-      <div class="kpi-strip" style="grid-template-columns: repeat(6, 1fr);">
+      <div class="kpi-strip kpi-strip-6">
         <div class="kpi-card cyan">
           <div class="kpi-label"><span>UNIVERSO FILTRADO</span><span>SL7000 + REDE BT</span></div>
           <div class="kpi-value" id="m2-kpi-pts">--</div>
@@ -2467,7 +2517,7 @@
         </div>
       </div>
 
-      <div class="kpi-strip" style="grid-template-columns: repeat(5, 1fr);">
+      <div class="kpi-strip kpi-strip-5">
         <div class="kpi-card">
           <div class="kpi-label"><span>MEDIDORES ATIVOS</span><span>PRÉ-PAGO</span></div>
           <div class="kpi-value" id="p4-kpi-medidores">--</div>
@@ -2640,7 +2690,7 @@
       </div>
 
       <!-- 8 KPIs Executivos da Aba 5 -->
-      <div class="kpi-strip" style="grid-template-columns: repeat(8, 1fr);">
+      <div class="kpi-strip kpi-strip-8">
         <div class="kpi-card">
           <div class="kpi-label"><span>TOTAL ORDENS SERVIÇO</span><span>EMITIDAS vs OR</span></div>
           <div class="kpi-value" id="os5-kpi-total">--</div>
@@ -2890,6 +2940,539 @@
       </div>
     </div><!-- FIM MÓDULO 5 -->
 
+    <!-- =========================================================================
+         MÓDULO 6: AUTOS DE VISTORIA, AUTOPREENCHIMENTO & GABINETE JURÍDICO (RBAC)
+         ========================================================================= -->
+    <div id="modulo-mod6" class="module-pane hidden">
+      <!-- Barra Superior de Navegação Interna & Isolamento RBAC -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg-panel); border:1px solid var(--border-dim); border-radius:6px; padding:12px 18px; box-shadow:var(--card-shadow);">
+        <div>
+          <h2 style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            ⚖️ Central de Autos de Vistoria, Faturação CF1 Posteriori &amp; Seguimento Jurídico
+            <span id="a6-security-mode-badge" class="brand-tag" style="background:rgba(16,185,129,0.14); color:#34D399; border-color:rgba(52,211,153,0.45);">🛡️ GESTÃO INTEGRADA</span>
+          </h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+            Autopreenchimento instantâneo via <code>Santiago Consolidado + Pré-Pago</code> (sem expor a base de dados ao lançador) e tramitação processual auditada para o Departamento Jurídico.
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+          <!-- Simulador Rápido de Perfil RBAC (visível apenas ao Admin real para testes locais) -->
+          <div id="a6-admin-sim-wrap" style="display:none; align-items:center; gap:6px; background:var(--bg-panel-elevated); border:1px dashed var(--accent-cyan); border-radius:6px; padding:4px 9px;">
+            <span style="font-family:var(--font-mono); font-size:10.5px; color:var(--accent-cyan); font-weight:700;">🎭 Testar Vista Perfil:</span>
+            <select id="a6-admin-sim-sel" class="select-ctrl" style="font-size:11px; padding:2px 6px; height:24px;" onchange="simularPerfilAutosAdmin(this.value)">
+              <option value="">👑 Administrador (Completa)</option>
+              <option value="lancador_autos">📝 Colaborador Lançador (Base Oculta)</option>
+              <option value="juridico">⚖️ Departamento Jurídico (Consulta &amp; MP)</option>
+              <option value="gestor">🧾 Gestor Faturação CF1</option>
+            </select>
+          </div>
+
+          <button class="btn" id="a6-subtab-lancamento" onclick="selecionarSubVistaAutos('lancamento')" style="font-weight:700;">
+            📝 1. Lançar Auto (Autopreenchimento)
+          </button>
+          <button class="btn" id="a6-subtab-faturacao" onclick="selecionarSubVistaAutos('faturacao')" style="font-weight:700;">
+            🧾 2. Fila Faturação CF1
+          </button>
+          <button class="btn" id="a6-subtab-juridico" onclick="selecionarSubVistaAutos('juridico')" style="font-weight:700;">
+            ⚖️ 3. Consulta &amp; Gabinete Jurídico
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 KPIs Executivos do Funil Vistoria -> CF1 -> Gabinete Jurídico -> MP/Tribunal (Ocultos para Lançador) -->
+      <div id="a6-kpi-strip" class="kpi-strip kpi-strip-6" style="display:none;">
+        <div class="kpi-card" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('todos')" title="Ver todos os processos de autos na carteira">
+          <div class="kpi-label"><span>PROCESSOS DE AUTOS</span><span>BASE CONCILIADA</span></div>
+          <div class="kpi-value" id="a6-k-total">--</div>
+          <div class="kpi-sub" id="a6-k-total-sub">--</div>
+        </div>
+        <div class="kpi-card amber" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('por_faturar')" title="Abrir Fila de Autos Pendentes de Faturação CF1">
+          <div class="kpi-label"><span>PENDENTES CF1</span><span>POR FATURAR</span></div>
+          <div class="kpi-value" style="color:#FBBF24;" id="a6-k-porfat">--</div>
+          <div class="kpi-sub" id="a6-k-porfat-sub">--</div>
+        </div>
+        <div class="kpi-card emerald" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('faturados')" title="Ver autos já faturados ou pagos em CF1">
+          <div class="kpi-label"><span>FATURADOS / PAGOS CF1</span><span>CONVERSÃO COMERCIAL</span></div>
+          <div class="kpi-value" style="color:#34D399;" id="a6-k-fatpago">--</div>
+          <div class="kpi-sub" id="a6-k-fatpago-sub">--</div>
+        </div>
+        <div class="kpi-card cyan" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('gj_entregue')" title="Filtrar processos já entregues ao Gabinete Jurídico">
+          <div class="kpi-label"><span>RECEBIDOS NO GJ</span><span>GABINETE JURÍDICO</span></div>
+          <div class="kpi-value" style="color:#38BDF8;" id="a6-k-gj">--</div>
+          <div class="kpi-sub" id="a6-k-gj-sub">--</div>
+        </div>
+        <div class="kpi-card purple" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('mp_enviado')" title="Filtrar processos enviados ao Ministério Público">
+          <div class="kpi-label"><span>ENVIADOS AO MP</span><span>MINISTÉRIO PÚBLICO</span></div>
+          <div class="kpi-value" style="color:#C084FC;" id="a6-k-mp">--</div>
+          <div class="kpi-sub" id="a6-k-mp-sub">--</div>
+        </div>
+        <div class="kpi-card red" style="cursor:pointer;" onclick="filtrarPorCardKpiAutos('tribunal')" title="Filtrar processos em Tribunal ou Julgados">
+          <div class="kpi-label"><span>TRIBUNAL &amp; SENTENÇAS</span><span>CONTENCIOSO</span></div>
+          <div class="kpi-value" style="color:#F87171;" id="a6-k-trib">--</div>
+          <div class="kpi-sub" id="a6-k-trib-sub">--</div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           SUB-VISTA 1: FORMULÁRIO DE LANÇAMENTO RÁPIDO (BASE DE DADOS OCULTA)
+           ===================================================================== -->
+      <div id="a6-pane-lancamento" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px;">
+          <!-- Cartão Formulário Principal -->
+          <div class="panel-box" style="padding:16px 18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-dim);">
+              <div class="panel-title"><span>📝</span> Novo Auto de Vistoria — Autopreenchimento Automático</div>
+              <span id="a6-badge-reincidencia" class="badge" style="font-family:var(--font-mono); font-size:11px; padding:4px 10px; background:var(--bg-panel-elevated); color:var(--text-muted); border:1px solid var(--border-dim);">
+                Aguardando CIL / Contador
+              </span>
+            </div>
+
+            <!-- Passo 1: Pesquisa Unitária CIL / Contador -->
+            <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-bright); border-radius:6px; padding:12px 14px; margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <label style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--accent-cyan); text-transform:uppercase;">
+                  1. Identificação da Instalação (CIL de 5/6/8 dígitos ou Nº do Contador Pós/Pré-Pago)
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:#FBBF24; cursor:pointer;">
+                  <input type="checkbox" id="a6-chk-sem-cil" onchange="aoAlternarSemCilAuto(this.checked)" />
+                  <span>⚡ Sem CIL / Ligação Clandestina (S/Registo)</span>
+                </label>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="a6-inp-busca-cil" class="input-ctrl mono" placeholder="Ex: 14312, 202141, 60014312 ou Nº Contador..." style="flex:1; font-size:13px; font-weight:700;" oninput="aoDigitarCilOuContadorAuto(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); executarLookupInstalacaoAuto(this.value);}" />
+                <button type="button" class="btn" style="background:var(--accent-cyan); color:#fff; border-color:var(--accent-cyan); font-weight:700;" onclick="executarLookupInstalacaoAuto()">
+                  🔍 Autopreencher
+                </button>
+                <button type="button" class="btn" onclick="limparFormularioLancamentoAuto()">↺ Limpar</button>
+              </div>
+              <div id="a6-lookup-status" style="margin-top:7px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
+                Digite o CIL (5, 6 ou 8 dígitos) ou Nº do Contador para autopreencher...
+              </div>
+            </div>
+
+            <form id="a6-form-lancamento" onsubmit="submeterNovoAutoVistoria(event)" style="display:flex; flex-direction:column; gap:12px;">
+              <!-- Dados Autopreenchidos da Base Santiago Consolidado -->
+              <div style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                2. Dados Autopreenchidos da Base Consolidada (Bloqueados contra erro de digitação)
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:9px;">
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">CIL Canónico (8 díg.)</label>
+                  <input type="text" id="a6-inp-cil-canon" class="input-ctrl mono" readonly style="width:100%; opacity:0.9;" placeholder="--" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">ID Cliente</label>
+                  <input type="text" id="a6-inp-id-cli" class="input-ctrl mono" readonly style="width:100%; opacity:0.9;" placeholder="--" />
+                </div>
+                <div style="grid-column: span 2;">
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Nome do Cliente / Referência *</label>
+                  <input type="text" id="a6-inp-nome" class="input-ctrl" readonly required style="width:100%; font-weight:700;" placeholder="Autopreenchido pelo CIL..." />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Unidade Comercial (UCS)</label>
+                  <input type="text" id="a6-inp-uni" class="input-ctrl" readonly style="width:100%;" placeholder="Praia" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Localidade</label>
+                  <input type="text" id="a6-inp-localidade" class="input-ctrl" readonly style="width:100%;" placeholder="--" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">PT Associado</label>
+                  <input type="text" id="a6-inp-pt" class="input-ctrl mono" readonly style="width:100%;" placeholder="--" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Dívida Viva Consolidado</label>
+                  <input type="text" id="a6-inp-div-tot" class="input-ctrl mono" readonly style="width:100%; color:#FBBF24; font-weight:700;" value="0 ECV" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Nº Contador</label>
+                  <input type="text" id="a6-inp-contador" class="input-ctrl mono" readonly style="width:100%;" placeholder="--" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Marca / Modelo</label>
+                  <input type="text" id="a6-inp-marca" class="input-ctrl" readonly style="width:100%;" placeholder="--" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Regime Contador</label>
+                  <input type="text" id="a6-inp-tipo-cont" class="input-ctrl" readonly style="width:100%;" placeholder="Pós-Pago" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Estado Contrato</label>
+                  <input type="text" id="a6-inp-est-ctr" class="input-ctrl" readonly style="width:100%;" placeholder="--" />
+                </div>
+                <input type="hidden" id="a6-inp-tipo-cli" value="Domésticos" />
+              </div>
+
+              <!-- Dados da Vistoria de Campo -->
+              <div style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:var(--accent-cyan); text-transform:uppercase; margin-top:4px;">
+                3. Dados Técnicos do Auto de Vistoria (Preenchimento pelo Colaborador)
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:9px;">
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Data da Vistoria *</label>
+                  <input type="date" id="a6-inp-data" class="input-ctrl mono" required style="width:100%;" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Nº Folha de Auto *</label>
+                  <input type="text" id="a6-inp-folha" class="input-ctrl mono" required style="width:100%;" placeholder="Ex: 1452" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Serviço</label>
+                  <select id="a6-inp-servico" class="select-ctrl" style="width:100%;">
+                    <option value="DTCP">DTCP</option>
+                    <option value="USCPD">USCPD</option>
+                    <option value="Piquete">Piquete / Brigada Externa</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Tipologia de Fraude *</label>
+                  <select id="a6-inp-tipologia" class="select-ctrl" style="width:100%;">
+                    <option value="Bypass">Bypass (Derivação antes da medição)</option>
+                    <option value="Ligação Direta">Ligação Direta na Rede</option>
+                    <option value="Auto-Religação">Auto-Religação Clandestina</option>
+                    <option value="Chante / Inversão">Chante / Inversão de Fase-Neutro</option>
+                    <option value="Violação de Selo">Violação de Selo / Invólucro</option>
+                    <option value="Contador Manipulado">Contador Furado / Manipulado</option>
+                    <option value="Ligação s/ Registo">Ligação Clandestina s/ Registo</option>
+                  </select>
+                </div>
+                <div style="grid-column: span 2;">
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Equipa Inspetora *</label>
+                  <input type="text" id="a6-inp-equipa" class="input-ctrl" required style="width:100%;" placeholder="Ex: Técnicos da brigada..." />
+                </div>
+                <div style="grid-column: span 2;">
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Origem da Derivação / Roubo</label>
+                  <input type="text" id="a6-inp-origem" class="input-ctrl" style="width:100%;" placeholder="Ex: Ramal à vista, Caixa derivação, Poste, Vizinho..." />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Carga Medida (Amperes)</label>
+                  <input type="number" step="0.01" min="0" id="a6-inp-carga" class="input-ctrl mono" style="width:100%;" placeholder="Ex: 12.5" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Fornecimento Pós-Auto</label>
+                  <select id="a6-inp-fornecimento" class="select-ctrl" style="width:100%;">
+                    <option value="Cortado">Cortado</option>
+                    <option value="Religado">Religado</option>
+                    <option value="Mantido">Mantido</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Meios de Prova</label>
+                  <select id="a6-inp-provas" class="select-ctrl" style="width:100%;">
+                    <option value="Com Fotos">Com Fotos</option>
+                    <option value="Sem Fotos">Sem Fotos</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Coordenadas GPS</label>
+                  <div style="display:flex; gap:4px;">
+                    <input type="text" id="a6-inp-gps" class="input-ctrl mono" style="width:100%;" placeholder="14.923, -23.512" />
+                    <button type="button" class="btn" style="padding:4px 7px;" onclick="capturarGPSNavegadorAuto()" title="Capturar GPS atual">📍</button>
+                  </div>
+                </div>
+                <div style="grid-column: span 2;">
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Morada / Ponto de Referência</label>
+                  <input type="text" id="a6-inp-morada" class="input-ctrl" style="width:100%;" placeholder="Rua, nº porta ou referência local..." />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Caução kWh (se já apurado)</label>
+                  <input type="number" step="0.1" min="0" id="a6-inp-caucao-kwh" class="input-ctrl mono" style="width:100%;" placeholder="0" />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Caução ECV s/ IVA (+8% auto)</label>
+                  <input type="number" step="1" min="0" id="a6-inp-caucao-ecv" class="input-ctrl mono" style="width:100%;" placeholder="0" oninput="recalcularCaucaoIvaAuto()" />
+                </div>
+                <div style="grid-column: span 3;">
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Observações da Vistoria</label>
+                  <input type="text" id="a6-inp-obs" class="input-ctrl" style="width:100%;" placeholder="Notas adicionais relevantes para faturação CF1 ou instrução jurídica..." />
+                </div>
+                <div>
+                  <label style="font-size:10.5px; color:var(--text-secondary);">Total Caução c/ IVA (8%)</label>
+                  <input type="text" id="a6-inp-caucao-tot" class="input-ctrl mono" readonly style="width:100%; color:#34D399; font-weight:700;" value="0 ECV (A calcular p/ CF1)" />
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px;">
+                <div id="a6-msg-submit" style="font-family:var(--font-mono); font-size:11.5px;"></div>
+                <button type="submit" id="a6-btn-submit" class="btn" style="background:#10B981; color:#fff; border-color:#059669; font-weight:800; padding:10px 20px;">
+                  💾 Registar Auto de Vistoria
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Coluna Direita: Regras de Governança + Últimos Autos do Próprio Colaborador (72h) -->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="panel-box" style="padding:14px 16px;">
+              <div class="panel-title" style="margin-bottom:8px;"><span>🛡️</span> Governança, Privacidade da Base &amp; Fluxo CF1</div>
+              <div style="font-size:12px; color:var(--text-secondary); line-height:1.55; display:flex; flex-direction:column; gap:6px;">
+                <div>• <strong>Zero PROCV / Zero Excel Pesado:</strong> A pesquisa unitária preenche automaticamente contrato, contador, PT, dívida viva e nº de reincidências a partir do <em>Santiago Consolidado</em>.</div>
+                <div>• <strong>Proteção da Base (RLS):</strong> O perfil de lançamento não expõe nem permite exportar a base histórica de clientes ou processos jurídicos.</div>
+                <div>• <strong>Encaminhamento Automático:</strong> Todo auto gravado entra simultaneamente na <strong>Fila de Faturação CF1 (Por Faturar)</strong> e na carteira do <strong>Departamento Jurídico</strong>, sendo reconciliado automaticamente quando a fatura <code>CF1</code> é emitida no sistema comercial.</div>
+              </div>
+            </div>
+
+            <div class="table-container" style="padding:14px 16px; flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div class="panel-title"><span>🕒</span> Os Meus Lançamentos Recentes (Últimas 72h)</div>
+                <button class="btn btn-sm" onclick="carregarMeusLancamentosRecentes()">↻ Atualizar</button>
+              </div>
+              <div class="table-scroll" style="max-height:360px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Data</th>
+                      <th>Folha</th>
+                      <th>CIL</th>
+                      <th>Cliente</th>
+                      <th>Unidade / PT</th>
+                      <th>Tipologia</th>
+                      <th style="text-align:right;">Caução</th>
+                    </tr>
+                  </thead>
+                  <tbody id="a6-tbody-meus-recentes">
+                    <tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">Sem lançamentos recentes nas últimas 72h.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           SUB-VISTA 2 & 3: CONSULTA & SEGUIMENTO DO DEPARTAMENTO JURÍDICO / CF1
+           ===================================================================== -->
+      <div id="a6-pane-consulta" class="hidden" style="display:none; flex-direction:column; gap:14px;">
+        <!-- Barra de Filtros Jurídicos e Comerciais -->
+        <div class="table-container" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="panel-title" id="a6-consulta-titulo">⚖️ Carteira de Processos — Consulta &amp; Seguimento do Departamento Jurídico</div>
+              <span class="panel-badge" id="a6-count-badge">-- processos</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn" onclick="limparFiltrosAutosBase()">🧹 Limpar Filtros</button>
+              <button class="btn" onclick="exportarAutosFiltradosCSV()" style="border-color:#34D399; color:#34D399; font-weight:700;">⬇ Exportar Vista p/ MP / CF1 (CSV)</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1.5fr repeat(6, 1fr); gap:8px; margin-bottom:12px;">
+            <input type="text" id="a6-f-busca" class="input-ctrl mono" placeholder="Pesquisar CIL (5/6/8 díg.), Nome, Folha, Contador, Jurista..." onkeydown="if(event.key==='Enter') pesquisarAutosBase(1)" />
+            <select id="a6-f-uni" class="select-ctrl" onchange="carregarResumoAutosVistoria(); pesquisarAutosBase(1);">
+              <option value="">Todas as Unidades</option>
+            </select>
+            <select id="a6-f-ano" class="select-ctrl" onchange="carregarResumoAutosVistoria(); pesquisarAutosBase(1);">
+              <option value="">Todos os Anos</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+              <option value="2022">2022</option>
+              <option value="2021">2021</option>
+              <option value="2020">2020</option>
+              <option value="2019">2019</option>
+              <option value="2018">2018</option>
+              <option value="2017">2017</option>
+            </select>
+            <select id="a6-f-caucao" class="select-ctrl" onchange="pesquisarAutosBase(1)">
+              <option value="">Estado Caução CF1 (Todos)</option>
+              <option value="Por Faturar">⏳ Por Faturar</option>
+              <option value="FATURADOS_PAGOS">✅ Todos Faturados / Pagos</option>
+              <option value="Faturado">🧾 Faturado (Aberto)</option>
+              <option value="Em Acordo">🤝 Em Acordo</option>
+              <option value="Cobrado Parcialmente">🌓 Cobrado Parcialmente</option>
+              <option value="Pago">✔ Pago</option>
+            </select>
+            <select id="a6-f-entrega" class="select-ctrl" onchange="pesquisarAutosBase(1)">
+              <option value="">Entrega GJ (Todas)</option>
+              <option value="Entregue">✔ Entregue ao GJ</option>
+              <option value="Por Entregar">⏳ Por Entregar ao GJ</option>
+            </select>
+            <select id="a6-f-juridico" class="select-ctrl" onchange="pesquisarAutosBase(1)">
+              <option value="">Estado Jurídico / MP (Todos)</option>
+              <option value="Em Instrução GJ">Em Instrução GJ</option>
+              <option value="A enviar ao MP">A enviar ao MP</option>
+              <option value="Enviado ao MP">Enviado ao MP</option>
+              <option value="Enviado à DNICE">Enviado à DNICE</option>
+              <option value="TRIBUNAL_JULGADO">⚖️ Em Tribunal / Julgados</option>
+              <option value="Em Tribunal">Em Tribunal</option>
+              <option value="Julgado">Julgado</option>
+              <option value="Arquivado">Arquivado</option>
+            </select>
+            <select id="a6-f-reinc" class="select-ctrl" onchange="pesquisarAutosBase(1)">
+              <option value="">Universo / Reincidência</option>
+              <option value="reinc">🚨 Apenas Reincidentes (≥ 2ª vez)</option>
+              <option value="com_cil">🔌 Apenas Instalações c/ CIL</option>
+              <option value="cland">⚡ Apenas Clandestinos (S/Registo)</option>
+            </select>
+          </div>
+
+          <div class="table-scroll" style="max-height:460px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Folha</th>
+                  <th>CIL</th>
+                  <th>Cliente / Localização / PT</th>
+                  <th>Tipologia &amp; Reincidência</th>
+                  <th style="text-align:right;">Caução c/ IVA</th>
+                  <th style="text-align:right;">Dívida Viva</th>
+                  <th style="text-align:center;">Estado CF1</th>
+                  <th style="text-align:center;">Receção GJ</th>
+                  <th style="text-align:center;">Estado MP / Tribunal</th>
+                  <th>Jurista / Sentença</th>
+                  <th style="text-align:right;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="a6-tbody-processos"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-family:var(--font-mono); font-size:11.5px;">
+            <span id="a6-paginacao-info">--</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="a6-btn-prev" onclick="pesquisarAutosBase(autos6Pagina - 1)">◀ Anterior</button>
+              <button class="btn btn-sm" id="a6-btn-next" onclick="pesquisarAutosBase(autos6Pagina + 1)">Seguinte ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- FIM MÓDULO 6 -->
+
+    <!-- MODAL DE TRAMITAÇÃO PROCESSUAL DO DEPARTAMENTO JURÍDICO & VALIDAÇÃO CF1 -->
+    <div id="modal-processo-auto" class="rbac-modal-backdrop hidden">
+      <div class="rbac-modal-box" style="max-width:860px;">
+        <div class="rbac-modal-header">
+          <div>
+            <div style="font-size:15px; font-weight:800;" id="mpa-titulo">Processo de Auto</div>
+            <div style="font-size:11.5px; color:var(--accent-cyan); font-family:var(--font-mono);" id="mpa-sub">--</div>
+          </div>
+          <button class="btn btn-sm" onclick="fecharModalProcessoAuto()">✕ Fechar</button>
+        </div>
+        <div style="padding:16px 20px; max-height:80vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+          <!-- Bloco Técnico Imutável (Leitura) -->
+          <div style="background:var(--bg-panel-elevated); border:1px solid var(--border-dim); border-left:3px solid var(--accent-cyan); border-radius:6px; padding:10px 14px; font-size:12px; line-height:1.55;" id="mpa-resumo-tecnico"></div>
+
+          <!-- Formulário Exclusivo Departamento Jurídico -->
+          <form onsubmit="salvarTramitacaoJuridicaAuto(event)" style="border:1px solid var(--border-dim); border-radius:6px; padding:12px 14px;">
+            <div style="font-family:var(--font-mono); font-size:11px; font-weight:800; color:#C084FC; text-transform:uppercase; margin-bottom:10px;">
+              ⚖️ Tramitação &amp; Seguimento Exclusivo do Departamento Jurídico
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Receção no Gabinete Jurídico</label>
+                <select id="mpa-entrega-gj" class="select-ctrl mpa-jur-ctrl" style="width:100%;">
+                  <option value="Por Entregar">Por Entregar</option>
+                  <option value="Entregue">Entregue ao GJ</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Data Entrega GJ</label>
+                <input type="date" id="mpa-dt-entrega" class="input-ctrl mono mpa-jur-ctrl" style="width:100%;" />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Jurista Responsável</label>
+                <input type="text" id="mpa-jurista" class="input-ctrl mpa-jur-ctrl" style="width:100%;" placeholder="Ex: Dr(a). Responsável..." />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Estado Processual / MP</label>
+                <select id="mpa-estado-jur" class="select-ctrl mpa-jur-ctrl" style="width:100%;">
+                  <option value="Em Instrução GJ">Em Instrução GJ</option>
+                  <option value="A enviar ao MP">A enviar ao MP</option>
+                  <option value="Enviado ao MP">Enviado ao MP</option>
+                  <option value="Enviado à DNICE">Enviado à DNICE</option>
+                  <option value="Em Tribunal">Em Tribunal</option>
+                  <option value="Acordo Extrajudicial">Acordo Extrajudicial</option>
+                  <option value="Julgado">Julgado</option>
+                  <option value="Arquivado">Arquivado</option>
+                  <option value="Anulado">Anulado</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Data Participação Criminal</label>
+                <input type="date" id="mpa-dt-part" class="input-ctrl mono mpa-jur-ctrl" style="width:100%;" />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Data Entrada no Tribunal</label>
+                <input type="date" id="mpa-dt-trib" class="input-ctrl mono mpa-jur-ctrl" style="width:100%;" />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Data de Julgamento</label>
+                <input type="date" id="mpa-dt-julg" class="input-ctrl mono mpa-jur-ctrl" style="width:100%;" />
+              </div>
+              <div style="grid-column: span 2;">
+                <label style="font-size:10.5px; color:var(--text-secondary);">Sentença / Desfecho Judicial</label>
+                <input type="text" id="mpa-sentenca" class="input-ctrl mpa-jur-ctrl" style="width:100%;" placeholder="Ex: Condenação / Absolvição / Homologação de Acordo..." />
+              </div>
+              <div style="grid-column: span 3;">
+                <label style="font-size:10.5px; color:var(--text-secondary);">Pena Aplicada / Condições</label>
+                <input type="text" id="mpa-pena" class="input-ctrl mpa-jur-ctrl" style="width:100%;" placeholder="Ex: Dias de multa / Indemnização civil fixada..." />
+              </div>
+              <div style="grid-column: span 3;">
+                <label style="font-size:10.5px; color:var(--text-secondary);">Notas Processuais do Jurista</label>
+                <input type="text" id="mpa-obs-jur" class="input-ctrl mpa-jur-ctrl" style="width:100%;" placeholder="Registo de diligências, nº processo MP/Tribunal..." />
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+              <button type="submit" id="mpa-btn-save-jur" class="btn" style="background:#7C3AED; color:#fff; border-color:#6D28D9; font-weight:700;">
+                💾 Guardar Tramitação Jurídica
+              </button>
+            </div>
+          </form>
+
+          <!-- Bloco Opcional Validação Caução / Faturação CF1 (Gestor / Direção / Admin) -->
+          <div id="mpa-box-cf1" style="display:none; border:1px solid var(--border-dim); border-radius:6px; padding:12px 14px;">
+            <div style="font-family:var(--font-mono); font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; margin-bottom:8px;">
+              🧾 Validação Técnica de Caução &amp; Faturação CF1 (Gestão Comercial / DTCP)
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; align-items:end;">
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Caução (kWh)</label>
+                <input type="number" step="0.1" id="mpa-cf1-kwh" class="input-ctrl mono" style="width:100%;" />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Caução s/ IVA (ECV)</label>
+                <input type="number" step="1" id="mpa-cf1-ecv" class="input-ctrl mono" style="width:100%;" />
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Estado Faturação CF1</label>
+                <select id="mpa-cf1-estado" class="select-ctrl" style="width:100%;">
+                  <option value="Por Faturar">Por Faturar</option>
+                  <option value="Faturado">Faturado</option>
+                  <option value="Em Acordo">Em Acordo</option>
+                  <option value="Cobrado Parcialmente">Cobrado Parcialmente</option>
+                  <option value="Pago">Pago</option>
+                  <option value="Anulado">Anulado</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:10.5px; color:var(--text-secondary);">Nº Fatura CF1</label>
+                <input type="text" id="mpa-cf1-numfat" class="input-ctrl mono" style="width:100%;" placeholder="Ex: 01726..." />
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              <button type="button" class="btn" style="border-color:#34D399; color:#34D399; font-weight:700;" onclick="salvarValidacaoCaucaoCF1Auto()">
+                ✔ Atualizar Caução / CF1
+              </button>
+            </div>
+          </div>
+
+          <div id="mpa-msg" style="font-family:var(--font-mono); font-size:11.5px;"></div>
+
+          <!-- Histórico de Auditoria -->
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+              📜 Trilha de Auditoria do Processo
+            </div>
+            <div id="mpa-historico-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="modulo-em-atualizacao" class="module-pane hidden">
       <div class="under-update-box">
         <div class="under-update-icon" id="mod-upd-icon">🚧</div>
@@ -2906,22 +3489,19 @@
       </div>
     </div>
 
-      <!-- TABLEAU PUBLIC STATUS & ACTION TOOLBAR -->
+      <!-- EDEC MERIDIANO ATLÂNTICO STATUS & ACTION FOOTER -->
     <footer class="tableau-footer-strip">
       <div class="tableau-footer-left">
         <span class="tableau-badge-mark">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="vertical-align:middle;margin-right:4px;">
-            <rect x="7" y="1" width="2" height="14" fill="#4E79A7" rx="0.5"/>
-            <rect x="1" y="7" width="14" height="2" fill="#F28E2B" rx="0.5"/>
-            <rect x="4" y="4" width="2" height="8" fill="#E15759" rx="0.5"/>
-            <rect x="10" y="4" width="2" height="8" fill="#59A14F" rx="0.5"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:4px;">
+            <path d="M13.2 3L6.5 12.6H12L10.8 21L17.5 11.4H12L13.2 3Z" fill="currentColor"/>
           </svg>
-          Tableau Public™ Standard
+          EDEC • Meridiano Atlântico
         </span>
         <span>•</span>
-        <span>EDEC Painel Analítico Comercial — Santiago</span>
+        <span>Sala de Comando &amp; Telemetria Comercial — Região Sul</span>
         <span>•</span>
-        <span>Sincronização em Tempo Real</span>
+        <span>Lakehouse + Supabase RLS Ativo</span>
       </div>
       <div class="tableau-footer-right">
         <button class="tableau-footer-btn" onclick="resetarTodosFiltros()" title="Reverter todos os filtros ativos">
@@ -3027,5 +3607,6 @@
   <script src="js/ordens_servico.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/divida.js"></script>
+  <script src="js/autos_vistoria.js?v=20261208b"></script>
 </body>
 </html>
