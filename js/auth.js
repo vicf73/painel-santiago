@@ -83,16 +83,23 @@
       const btnLogout = document.getElementById("btn-logout-santiago");
       const btnExport = document.getElementById("btn-export");
       const btnStory = document.getElementById("btn-story-executivo");
+      const tabMod0 = document.getElementById("tab-btn-mod0");
+      const tabMod1 = document.getElementById("tab-btn-mod1");
       const tabMod2 = document.getElementById("tab-btn-mod2");
       const tabMod3 = document.getElementById("tab-btn-mod3");
+      const tabMod4 = document.getElementById("tab-btn-mod4");
       const tabMod5 = document.getElementById("tab-btn-mod5");
+      const tabMod6 = document.getElementById("tab-btn-mod6");
+      const btnLimparGlobal = document.getElementById("btn-limpar-global");
 
       const mapIcones = {
         admin: "👑 ADMIN",
         direcao: "🏛️ DIREÇÃO",
         gestor: "📊 GESTOR",
         operador: "🛠️ OPERADOR",
-        visualizador: "👁️ LEITURA"
+        visualizador: "👁️ LEITURA",
+        lancador_autos: "📝 LANÇADOR AUTOS",
+        juridico: "⚖️ JURÍDICO"
       };
       const tagNivel = mapIcones[perfil.nivel_acesso] || perfil.nivel_acesso.toUpperCase();
 
@@ -105,14 +112,39 @@
 
       // Botão Gestão de Utilizadores: exclusivo para Administrador
       const ehAdmin = perfil.nivel_acesso === "admin";
+      const ehLancador = perfil.nivel_acesso === "lancador_autos";
+      const ehJuridico = perfil.nivel_acesso === "juridico";
       if (btnUsers) btnUsers.style.display = ehAdmin ? "inline-flex" : "none";
 
-      // Controlo de permissões granulares
-      if (btnExport) btnExport.style.display = (ehAdmin || perfil.pode_exportar) ? "inline-flex" : "none";
-      if (btnStory) btnStory.style.display = (ehAdmin || perfil.pode_ver_story) ? "inline-flex" : "none";
-      if (tabMod3) tabMod3.style.display = (ehAdmin || perfil.pode_ver_divida) ? "inline-flex" : "none";
-      if (tabMod2) tabMod2.style.display = (ehAdmin || perfil.pode_ver_cf1) ? "inline-flex" : "none";
-      if (tabMod5) tabMod5.style.display = (ehAdmin || perfil.pode_ver_cf1) ? "inline-flex" : "none";
+      if (ehLancador) {
+        // Isolamento estrito: colaborador de lançamento vê APENAS a Aba 6 (Modo Lançamento)
+        [tabMod0, tabMod1, tabMod2, tabMod3, tabMod4, tabMod5].forEach(t => { if (t) t.style.display = "none"; });
+        if (tabMod6) tabMod6.style.display = "inline-flex";
+        if (btnExport) btnExport.style.display = "none";
+        if (btnStory) btnStory.style.display = "none";
+        if (btnLimparGlobal) btnLimparGlobal.style.display = "none";
+      } else if (ehJuridico) {
+        // Perfil Jurídico: focado na Aba 6 (Consulta & Seguimento) + Dívida se autorizado
+        [tabMod0, tabMod1, tabMod2, tabMod4, tabMod5].forEach(t => { if (t) t.style.display = "none"; });
+        if (tabMod3) tabMod3.style.display = perfil.pode_ver_divida ? "inline-flex" : "none";
+        if (tabMod6) tabMod6.style.display = "inline-flex";
+        if (btnExport) btnExport.style.display = perfil.pode_exportar ? "inline-flex" : "none";
+        if (btnStory) btnStory.style.display = perfil.pode_ver_story ? "inline-flex" : "none";
+        if (btnLimparGlobal) btnLimparGlobal.style.display = "inline-flex";
+      } else {
+        // Perfis gerais do SCADA
+        [tabMod0, tabMod1, tabMod4].forEach(t => { if (t) t.style.display = "inline-flex"; });
+        if (btnLimparGlobal) btnLimparGlobal.style.display = "inline-flex";
+        if (btnExport) btnExport.style.display = (ehAdmin || perfil.pode_exportar) ? "inline-flex" : "none";
+        if (btnStory) btnStory.style.display = (ehAdmin || perfil.pode_ver_story) ? "inline-flex" : "none";
+        if (tabMod3) tabMod3.style.display = (ehAdmin || perfil.pode_ver_divida) ? "inline-flex" : "none";
+        if (tabMod2) tabMod2.style.display = (ehAdmin || perfil.pode_ver_cf1) ? "inline-flex" : "none";
+        if (tabMod5) tabMod5.style.display = (ehAdmin || perfil.pode_ver_cf1) ? "inline-flex" : "none";
+        if (tabMod6) {
+          const verMod6 = ehAdmin || perfil.pode_lancar_autos || perfil.pode_gerir_juridico || perfil.pode_ver_cf1 || ["direcao", "gestor"].includes(perfil.nivel_acesso);
+          tabMod6.style.display = verMod6 ? "inline-flex" : "none";
+        }
+      }
 
       // Restrição geográfica por Ilha (se configurada pelo Administrador)
       const selIlha1 = document.getElementById("f-ilha");
@@ -177,6 +209,14 @@
       document.body.classList.remove("auth-locked");
       const gate = document.getElementById("santiago-auth-gate");
       if (gate) gate.classList.add("hidden");
+
+      const niv = perfilUtilizadorAtual?.nivel_acesso || "";
+      if (niv === "lancador_autos" || niv === "juridico") {
+        carregarSeloAuditoriaETL();
+        if (typeof selecionarModulo === "function") selecionarModulo("mod6");
+        return;
+      }
+
       if (!map) {
         iniciarMapa();
       } else {
@@ -186,10 +226,10 @@
       carregarListasFiltros();
       aplicarFiltros(1);
 
-      // Suporte a deep-link (?mod=mod0..mod5) vindo da Tabela Story Executivo
+      // Suporte a deep-link (?mod=mod0..mod6) vindo da Tabela Story Executivo
       try {
         const modParam = new URLSearchParams(window.location.search).get("mod");
-        if (modParam && /^mod[0-5]$/.test(modParam) && typeof selecionarModulo === "function") {
+        if (modParam && /^mod[0-6]$/.test(modParam) && typeof selecionarModulo === "function") {
           const tabBtn = document.getElementById(`tab-btn-${modParam}`);
           if (!tabBtn || tabBtn.style.display !== "none") {
             selecionarModulo(modParam);
@@ -285,23 +325,28 @@
       const cCf1 = document.getElementById("rbac-perm-cf1");
       const cSto = document.getElementById("rbac-perm-story");
       const cExp = document.getElementById("rbac-perm-export");
+      const cLan = document.getElementById("rbac-perm-lancar-autos");
+      const cJur = document.getElementById("rbac-perm-juridico");
       if (!cDiv || !cCf1 || !cSto || !cExp) return;
 
-      if (nivel === "admin" || nivel === "direcao" || nivel === "gestor") {
-        cDiv.checked = true;
-        cCf1.checked = true;
-        cSto.checked = true;
-        cExp.checked = true;
+      if (nivel === "admin" || nivel === "direcao") {
+        cDiv.checked = true; cCf1.checked = true; cSto.checked = true; cExp.checked = true;
+        if (cLan) cLan.checked = true; if (cJur) cJur.checked = true;
+      } else if (nivel === "gestor") {
+        cDiv.checked = true; cCf1.checked = true; cSto.checked = true; cExp.checked = true;
+        if (cLan) cLan.checked = true; if (cJur) cJur.checked = false;
+      } else if (nivel === "lancador_autos") {
+        cDiv.checked = false; cCf1.checked = false; cSto.checked = false; cExp.checked = false;
+        if (cLan) cLan.checked = true; if (cJur) cJur.checked = false;
+      } else if (nivel === "juridico") {
+        cDiv.checked = false; cCf1.checked = false; cSto.checked = false; cExp.checked = true;
+        if (cLan) cLan.checked = false; if (cJur) cJur.checked = true;
       } else if (nivel === "operador") {
-        cDiv.checked = true;
-        cCf1.checked = true;
-        cSto.checked = false;
-        cExp.checked = false;
+        cDiv.checked = true; cCf1.checked = true; cSto.checked = false; cExp.checked = false;
+        if (cLan) cLan.checked = true; if (cJur) cJur.checked = false;
       } else {
-        cDiv.checked = true;
-        cCf1.checked = false;
-        cSto.checked = false;
-        cExp.checked = false;
+        cDiv.checked = true; cCf1.checked = false; cSto.checked = false; cExp.checked = false;
+        if (cLan) cLan.checked = false; if (cJur) cJur.checked = false;
       }
     }
 
@@ -357,7 +402,9 @@
             direcao: `<span class="rbac-role-badge rbac-role-direcao">🏛️ Direção</span>`,
             gestor: `<span class="rbac-role-badge rbac-role-gestor">📊 Gestor</span>`,
             operador: `<span class="rbac-role-badge rbac-role-operador">🛠️ Operador</span>`,
-            visualizador: `<span class="rbac-role-badge rbac-role-visualizador">👁️ Visualizador</span>`
+            visualizador: `<span class="rbac-role-badge rbac-role-visualizador">👁️ Visualizador</span>`,
+            lancador_autos: `<span class="rbac-role-badge rbac-role-operador">📝 Lançador Autos</span>`,
+            juridico: `<span class="rbac-role-badge rbac-role-direcao">⚖️ Jurídico</span>`
           };
           return map[n] || n;
         };
@@ -365,8 +412,10 @@
         tbody.innerHTML = lista.map(u => {
           const dtLogin = u.ultimo_acesso ? new Date(u.ultimo_acesso).toLocaleString("pt-PT") : "Ainda sem login";
           const perms = [
+            u.pode_lancar_autos ? "📝 Lançar Autos" : null,
+            u.pode_gerir_juridico ? "⚖️ Jurídico" : null,
             u.pode_ver_divida ? "💰 Dívida" : null,
-            u.pode_ver_cf1 ? "⚖️ CF1/GIS" : null,
+            u.pode_ver_cf1 ? "🗺️ CF1/GIS" : null,
             u.pode_ver_story ? "📑 Story" : null,
             u.pode_exportar ? "⬇ CSV" : null
           ].filter(Boolean).join(" • ") || "Básico";
@@ -420,6 +469,8 @@
       document.getElementById("rbac-perm-cf1").checked = !!u.pode_ver_cf1;
       document.getElementById("rbac-perm-story").checked = !!u.pode_ver_story;
       document.getElementById("rbac-perm-export").checked = !!u.pode_exportar;
+      const elLan = document.getElementById("rbac-perm-lancar-autos"); if (elLan) elLan.checked = !!u.pode_lancar_autos;
+      const elJur = document.getElementById("rbac-perm-juridico"); if (elJur) elJur.checked = !!u.pode_gerir_juridico;
       document.getElementById("rbac-ativo").checked = !!u.ativo;
       document.getElementById("rbac-form-title").textContent = `✏️ Editar: ${u.nome}`;
       document.getElementById("rbac-form-msg").textContent = "";
@@ -438,6 +489,8 @@
       const pode_ver_cf1 = document.getElementById("rbac-perm-cf1").checked;
       const pode_ver_story = document.getElementById("rbac-perm-story").checked;
       const pode_exportar = document.getElementById("rbac-perm-export").checked;
+      const pode_lancar_autos = !!document.getElementById("rbac-perm-lancar-autos")?.checked;
+      const pode_gerir_juridico = !!document.getElementById("rbac-perm-juridico")?.checked;
       const ativo = document.getElementById("rbac-ativo").checked;
       const msgEl = document.getElementById("rbac-form-msg");
       const btn = document.getElementById("btn-rbac-save");
@@ -458,6 +511,8 @@
         pode_ver_cf1,
         pode_ver_story,
         pode_exportar,
+        pode_lancar_autos,
+        pode_gerir_juridico,
         ativo,
         criado_por: perfilUtilizadorAtual?.email || "admin"
       };
