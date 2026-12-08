@@ -255,6 +255,8 @@
         if (typeof aplicarFiltrosPrepago === "function") aplicarFiltrosPrepago(true);
       } else if (m === "mod5" && typeof limparFiltrosOrdensServico === "function") {
         limparFiltrosOrdensServico();
+      } else if (m === "mod6" && typeof limparFiltrosAutosBase === "function") {
+        limparFiltrosAutosBase();
       } else if (typeof resetarTodosFiltros === "function") {
         resetarTodosFiltros();
       }
@@ -267,6 +269,7 @@
       if (m === "mod3" && typeof exportarCSVDivida === "function") return exportarCSVDivida();
       if (m === "mod4" && typeof exportarPrepagoCSV === "function") return exportarPrepagoCSV(btnEl);
       if (m === "mod5" && typeof exportarDesdobramentoFamiliasCSV === "function") return exportarDesdobramentoFamiliasCSV(btnEl);
+      if (m === "mod6" && typeof exportarAutosFiltradosCSV === "function") return exportarAutosFiltradosCSV();
       if (typeof exportarCSVFiltrado === "function") return exportarCSVFiltrado();
     }
 
@@ -283,6 +286,7 @@
         mod3: "MÓDULO 3 ATIVO • GESTÃO DE DÍVIDA",
         mod4: "MÓDULO 4 ATIVO • PRÉ-PAGAMENTO",
         mod5: "MÓDULO 5 ATIVO • ORDENS DE SERVIÇO",
+        mod6: "MÓDULO 6 ATIVO • AUTOS VISTORIA & JURÍDICO",
       };
       const lblMod = document.getElementById("lbl-modulo-ativo");
       if (lblMod) lblMod.textContent = `ARQUITETURA MODULAR EDEC • ${nomesMod[modId] || modId.toUpperCase()}`;
@@ -304,6 +308,8 @@
       if (paneMod4) paneMod4.classList.add("hidden");
       const paneMod5 = document.getElementById("modulo-mod5");
       if (paneMod5) paneMod5.classList.add("hidden");
+      const paneMod6 = document.getElementById("modulo-mod6");
+      if (paneMod6) paneMod6.classList.add("hidden");
 
       if (modId === "mod0") {
         if (paneMod0) paneMod0.classList.remove("hidden");
@@ -322,6 +328,9 @@
       } else if (modId === "mod5") {
         if (paneMod5) paneMod5.classList.remove("hidden");
         if (typeof carregarDadosOrdensServico === "function") carregarDadosOrdensServico();
+      } else if (modId === "mod6") {
+        if (paneMod6) paneMod6.classList.remove("hidden");
+        if (typeof iniciarModuloAutosVistoria === "function") iniciarModuloAutosVistoria();
       } else if (modId === "mod3") {
         if (paneMod3) paneMod3.classList.remove("hidden");
         dividaIniciada = true;
